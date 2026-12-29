@@ -1,8 +1,8 @@
 diff --git a/Package.swift b/Package.swift
-index 73e920b..ecce647 100644
+index 3ac6f58..82efda6 100644
 --- a/Package.swift
 +++ b/Package.swift
-@@ -243,6 +243,8 @@ if buttonProfilesTestAccessEnabled && privateArtifactsAvailable {
+@@ -269,6 +269,8 @@ if buttonProfilesTestAccessEnabled && privateArtifactsAvailable {
      fatalError("free button profile test access excludes private membership artifacts")
  }
  let chromecastEnabled = privateChromecastEnabled || !(chromecastPackagePath ?? "").isEmpty
@@ -11,7 +11,7 @@ index 73e920b..ecce647 100644
  let macOSPlatform: SupportedPlatform = ProcessInfo.processInfo.environment["RELEASE_VARIANT"] == "intel"
      ? .macOS(.v13)
      : .macOS(.v14)
-@@ -329,9 +331,12 @@ if profilesAuthorizedAccessAvailable {
+@@ -355,9 +357,12 @@ if profilesAuthorizedAccessAvailable {
  if siriRemoteEnabled {
      remoteMicSwiftSettings.append(.define("SAYALL_SIRI_REMOTE_ENABLED"))
  }
@@ -25,7 +25,7 @@ index 73e920b..ecce647 100644
  if macRemoteEnabled {
      remoteMicSwiftSettings.append(.define("SAYALL_MAC_REMOTE_ENABLED"))
  }
-@@ -455,9 +460,12 @@ if buttonProfilesTestAccessEnabled {
+@@ -504,9 +509,12 @@ if buttonProfilesTestAccessEnabled {
  if siriRemoteEnabled {
      remoteMicTestSwiftSettings.append(.define("SAYALL_SIRI_REMOTE_ENABLED"))
  }
@@ -39,21 +39,47 @@ index 73e920b..ecce647 100644
  if macRemoteEnabled {
      remoteMicTestSwiftSettings.append(.define("SAYALL_MAC_REMOTE_ENABLED"))
  }
+@@ -692,6 +700,13 @@ if let hardwareSimulationPath = ProcessInfo.processInfo.environment[
+     )
+ }
+ 
++// Watch journey exercises source-only BLE hooks. The other two suites require XCTest.
++var remoteMicTestExcludes: [String] = macRemoteEnabled && !privateArtifactsAvailable
++    ? [] : ["WatchBluetoothVoiceJourneyTests.swift"]
++if ProcessInfo.processInfo.environment["SAYALL_EXCLUDE_XCTEST_TESTS"] == "1" {
++    remoteMicTestExcludes += ["PhonePointerInjectorTests.swift", "SupplementalSettingsIntegrationTests.swift"]
++}
++
+ let package = Package(
+     name: "RemoteMic",
+     platforms: [macOSPlatform],
+@@ -784,8 +799,7 @@ let package = Package(
+             name: "RemoteMicTests",
+             dependencies: remoteMicTestDependencies + ["SayAllMCPProtocol", "AppleRemoteHCIProtocol"],
+             path: "Tests/RemoteMicTests",
+-            // This suite exercises internal source-only BLE hooks. Distribution binaries do not export them.
+-            exclude: macRemoteEnabled && !privateArtifactsAvailable ? [] : ["WatchBluetoothVoiceJourneyTests.swift"],
++            exclude: remoteMicTestExcludes,
+             swiftSettings: remoteMicTestSwiftSettings
+         ),
+     ],
 diff --git a/Resources/en.lproj/Localizable.strings b/Resources/en.lproj/Localizable.strings
-index edcefc6..8325bd4 100644
+index 24c1fb3..1a1ab88 100644
 --- a/Resources/en.lproj/Localizable.strings
 +++ b/Resources/en.lproj/Localizable.strings
-@@ -136,6 +136,9 @@
+@@ -136,6 +136,11 @@
  "chromecast.action.reconnect" = "Reconnect";
  "chromecast.help.plain" = "The remote microphone sends audio to the selected virtual microphone. It does not use the computer microphone.";
  "chromecast.mapping.voice.title" = "Voice Button";
++"onboarding.chromecast.voice_only" = "Hold the voice button to speak. Release it when finished.";
++"onboarding.chromecast.connect" = "If paired, press any button to wake the remote. To pair, hold Back and Home until the LED flashes, then connect in Bluetooth settings on your Mac.";
 +"chromecast.local.title" = "Chromecast Voice Remote";
 +"chromecast.local.hold_instruction" = "Hold the voice button below and to the right of the directional pad. Release it when you finish speaking.";
 +"chromecast.local.mapping_hint" = "Customize navigation, volume, Home, Mute, and app buttons.";
  "chromecast.mapping.voice.fixed" = "Voice Input Only";
  "chromecast.mapping.voice.detail" = "Use the voice button to dictate through the remote microphone. This button cannot be assigned another action.";
  "chromecast.mapping.photo.missing" = "Chromecast remote image unavailable";
-@@ -254,6 +257,7 @@
+@@ -257,6 +262,7 @@
  "action.focus_input" = "Focus Input Field";
  "action.open_custom_application" = "Open Custom App";
  "action.toggle_long_recording" = "Toggle Continuous Recording";
@@ -61,28 +87,23 @@ index edcefc6..8325bd4 100644
  "action.open_remote_mic" = "Open SayAll";
  "action.open_codex" = "Open Codex";
  "action.open_workbuddy" = "Open WorkBuddy";
-@@ -1629,3 +1633,6 @@
- "connection.siri_remote_component.retry_detail" = "The previous installation did not finish. Retry is available; cancelling will not prompt again automatically.";
- 
- "connection.siri_remote_component.installing" = "Waiting for administrator authorization…";
-+
-+"onboarding.chromecast.voice_only" = "Hold the voice button to speak.";
-+"onboarding.chromecast.connect" = "If the remote is paired, press any button to wake it. To pair it, hold Back and Home until the LED flashes, then connect in Mac Bluetooth settings.";
 diff --git a/Resources/zh-Hans.lproj/Localizable.strings b/Resources/zh-Hans.lproj/Localizable.strings
-index d0f82bd..846caf8 100644
+index fa42302..07911df 100644
 --- a/Resources/zh-Hans.lproj/Localizable.strings
 +++ b/Resources/zh-Hans.lproj/Localizable.strings
-@@ -136,6 +136,9 @@
+@@ -136,6 +136,11 @@
  "chromecast.action.reconnect" = "重新连接";
  "chromecast.help.plain" = "声音来自遥控器麦克风，传入所选虚拟麦克风；不使用电脑内置麦克风。";
  "chromecast.mapping.voice.title" = "语音键";
++"onboarding.chromecast.voice_only" = "按住语音键说话，说完松开。";
++"onboarding.chromecast.connect" = "已配对时，按任意键唤醒遥控器。首次配对时，同时按住返回键和主页键，直到指示灯闪烁，再在 Mac 蓝牙设置中连接。";
 +"chromecast.local.title" = "Chromecast 语音遥控器";
 +"chromecast.local.hold_instruction" = "按住方向盘右下方的语音键，说完松开。";
 +"chromecast.local.mapping_hint" = "可自定义方向、音量、主页、静音和应用键。";
  "chromecast.mapping.voice.fixed" = "固定语音输入";
  "chromecast.mapping.voice.detail" = "用语音键直接使用遥控器麦克风传输语音；该键不能作为普通按键重新配置。";
  "chromecast.mapping.photo.missing" = "Chromecast 遥控器图片不可用";
-@@ -254,6 +257,7 @@
+@@ -257,6 +262,7 @@
  "action.focus_input" = "聚焦输入框";
  "action.open_custom_application" = "打开自定义 APP";
  "action.toggle_long_recording" = "切换持续录音";
@@ -90,69 +111,84 @@ index d0f82bd..846caf8 100644
  "action.open_remote_mic" = "打开无线麦 SayAll";
  "action.open_codex" = "打开 Codex";
  "action.open_workbuddy" = "打开 WorkBuddy";
-@@ -1628,3 +1632,6 @@
- "connection.siri_remote_component.retry_detail" = "上次安装未完成。可以重试；取消后不会自动重复弹窗。";
- 
- "connection.siri_remote_component.installing" = "正在等待管理员授权…";
-+
-+"onboarding.chromecast.voice_only" = "此版本支持按住语音键说话。";
-+"onboarding.chromecast.connect" = "如果 Mac 已配对这只遥控器，按任意键唤醒。未配对时，同时按住返回键和主页键，直到遥控器指示灯闪烁，再在 Mac 的蓝牙设置中连接。";
 diff --git a/Sources/RemoteMic/AppSettings.swift b/Sources/RemoteMic/AppSettings.swift
-index 8b32fdb..982899d 100644
+index 84e07de..937ef42 100644
 --- a/Sources/RemoteMic/AppSettings.swift
 +++ b/Sources/RemoteMic/AppSettings.swift
-@@ -454,6 +454,12 @@ final class AppSettings: ObservableObject {
+@@ -518,6 +518,12 @@ final class AppSettings: ObservableObject {
          get { defaults.string(forKey: Keys.lastUserSelectedInputDeviceUID) }
          set { defaults.set(newValue, forKey: Keys.lastUserSelectedInputDeviceUID) }
      }
 +#if SAYALL_PUBLIC_CHROMECAST_VOICE
-+    var lastChineseVoiceInputMethod: OnboardingVoiceTool? {
-+        get { defaults.string(forKey: "lastChineseVoiceInputMethod").flatMap(OnboardingVoiceTool.init(rawValue:)) }
++    var lastChineseVoiceInputMethod: ChineseVoiceInputMethod? {
++        get { defaults.string(forKey: "lastChineseVoiceInputMethod").flatMap(ChineseVoiceInputMethod.init(rawValue:)) }
 +        set { defaults.set(newValue?.rawValue, forKey: "lastChineseVoiceInputMethod") }
 +    }
 +#endif
      private(set) var lastKnownAudioDeviceUID: String
  
      @Published var customMappingEnabled: Bool {
+diff --git a/Sources/RemoteMic/AudioOutput.swift b/Sources/RemoteMic/AudioOutput.swift
+index bf7eee1..422be18 100644
+--- a/Sources/RemoteMic/AudioOutput.swift
++++ b/Sources/RemoteMic/AudioOutput.swift
+@@ -675,6 +675,17 @@ struct SystemAudioSuspensionState {
+ }
+ 
+ enum VirtualAudioConnectionLifecyclePolicy {
++    // A ready bridge may idle out. A pending start or a draining tail still owns the engine.
++    struct ChromecastActivity {
++        let connected: Bool
++        let active: Bool
++        let stopping: Bool
++        let pendingStart: Bool
++
++        var hasVoice: Bool { active || stopping || pendingStart }
++        var readyBridgeCount: Int { connected ? 1 : 0 }
++    }
++
+     static func shouldBeActive(
+         readyBluetoothBridgeCount: Int,
+         bluetoothVoiceActive: Bool,
 diff --git a/Sources/RemoteMic/BridgeAppModel.swift b/Sources/RemoteMic/BridgeAppModel.swift
-index 44f03d1..782f5f4 100644
+index defca31..ee9d196 100644
 --- a/Sources/RemoteMic/BridgeAppModel.swift
 +++ b/Sources/RemoteMic/BridgeAppModel.swift
-@@ -918,7 +918,13 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
-     )
-     private lazy var preferredInputSourceMonitor = PreferredInputSourceMonitor(
-         voiceTool: { [weak self] in
--            self?.settings.onboardingVoiceTool ?? .unselected
-+            guard let self else { return .unselected }
-+            #if SAYALL_PUBLIC_CHROMECAST_VOICE
-+            if self.chromecastVoiceActive || self.chromecastVoiceStopping {
-+                return self.chromecastVoiceInputTool
-+            }
-+            #endif
-+            return self.settings.onboardingVoiceTool
-         }
-     )
-     private lazy var voiceInputDestinationCoordinator = VoiceInputDestinationCoordinator(
-@@ -1163,7 +1169,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -1294,9 +1294,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+     private var activeAppleRemoteVoiceOperationID: String?
+     private var activeAppleRemoteVoiceStartedAt: Date?
+ 
+-    // MARK: - Chromecast（可选私有包）
++    // MARK: - Chromecast（可选适配器）
+ 
+-    /// 私有包缺失时该实例内部全部退化为 no-op，宿主行为与未接入前完全一致。
++    /// 没有适配器时该实例内部全部退化为 no-op，宿主行为与未接入前完全一致。
+     private lazy var chromecastFeature = ChromecastFeatureIntegration()
+     /// 当前是否有活跃的 Chromecast 收音会话。
+     private var chromecastVoiceActive = false
+@@ -1322,9 +1322,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+     private var chromecastSilenceTimer: Timer?
+     private var chromecastSilenceNotice: VoiceSilenceNoticeController?
      private var loggedChromecastAudioDevice = false
-     /// 设置页展示用。私有包缺失时恒为 `.unavailable`，界面据此隐藏整块内容。
+-    /// 设置页展示用。私有包缺失时恒为 `.unavailable`，界面据此隐藏整块内容。
++    /// 设置页展示用。没有适配器时恒为 `.unavailable`，界面据此隐藏整块内容。
      @Published private(set) var chromecastStatus: ChromecastLinkStatus =
 -        ChromecastFeatureIntegration.isPackageIncluded ? .disabled : .unavailable
 +        ChromecastFeatureIntegration.isAvailable ? .disabled : .unavailable
      /// 遥控器**自报**的能力位；链路不可用时为空集合。
      ///
      /// 界面与语音键驱动都读它（经 `RemoteVoiceCapabilities.resolve`），宿主不再维护第二份型号能力表。
-@@ -1209,6 +1215,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
-     private var appliedHIDPermissionSnapshot: HIDPermissionSnapshot?
-     private var terminationObserver: NSObjectProtocol?
+@@ -1376,6 +1376,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+     private var appHideObserver: NSObjectProtocol?
+ #endif
      private var buttonLifecycleObservers: [NSObjectProtocol] = []
-+#if SAYALL_PUBLIC_CHROMECAST_VOICE
++    #if SAYALL_PUBLIC_CHROMECAST_VOICE
 +    private var selectedVoiceInputSourceObserver: NSObjectProtocol?
-+#endif
++    #endif
      private var completedUpdateHIDRecoveryWorkItem: DispatchWorkItem?
      private var hidMappingRecoveryWorkItem: DispatchWorkItem?
      private var hidMappingRecoveryAttempt = 0
-@@ -1770,6 +1779,14 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -1986,6 +1989,14 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
      func startIfNeeded() {
          guard !started else { return }
          started = true
@@ -167,7 +203,7 @@ index 44f03d1..782f5f4 100644
          startAudioSubsystem()
  #if SAYALL_SIRI_REMOTE_ENABLED
          if settings.siriRemoteEnabled, !settings.siriRemoteNeedsUserAction {
-@@ -1813,6 +1830,12 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -2056,6 +2067,12 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
      }
  
      func stop() {
@@ -180,7 +216,53 @@ index 44f03d1..782f5f4 100644
          if hidMonitorRebuildWorkItem != nil {
              AppLogger.shared.write("HID MONITOR REBUILD phase=cancelled reason=app_stop")
          }
-@@ -8361,6 +8384,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -2125,6 +2142,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+ #endif
+ #if SAYALL_CHROMECAST_ENABLED
+         chromecastVoiceStopOperation &+= 1
++        activeChromecastDrive = nil
+         chromecastVoiceActive = false
+         isChromecastVoiceActive = false
+         chromecastVoiceStopping = false
+@@ -3800,6 +3818,23 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+         } else if event.isSuspending {
+             pendingUserWakeVoiceLinkRecoveryEvent = nil
+         }
++        #if SAYALL_PUBLIC_CHROMECAST_VOICE
++        // A wake can arrive without a matching sleep notification. Wait for all
++        // suspension reasons to clear, but don't wait for audio startup to finish.
++        if started, !event.isSuspending, !systemAudioSuspensionState.isSuspended,
++           settings.chromecastEnabled {
++            chromecastFeature.recoverAfterWake(reason: event.rawValue)
++            let permissions = HIDPermissionSnapshot.current
++            let canMap = settings.customMappingEnabled && permissions.inputMonitoringGranted &&
++                permissions.accessibilityGranted
++            chromecastFeature.setControlMappingEnabled(canMap)
++            if canMap { chromecastFeature.refreshNativeInputAfterWake() }
++            if !changed, !audioStartupPending, chromecastStatus.isConnected, !hasActiveVirtualAudioSource {
++                resumeVirtualAudioOutputIfNeeded(reason: event.rawValue)
++                scheduleIdleVirtualAudioRelease()
++            }
++        }
++        #endif
+         guard started, changed else { return }
+         if event.isSuspending { macMicrophoneSession.stop(failure: .interrupted) }
+         setBluetoothSystemSuspended(
+@@ -3872,7 +3907,12 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+             )
+             return
+         }
+-        resumeVirtualAudioOutputIfNeeded(reason: "system_\(event.rawValue)")
++        if !pendingChromecastVoiceStart {
++            resumeVirtualAudioOutputIfNeeded(reason: "system_\(event.rawValue)")
++        }
++        if chromecastStatus.isConnected, !hasActiveVirtualAudioSource {
++            scheduleIdleVirtualAudioRelease()
++        }
+         // Keep the existing all-bridge system-wake recovery for other
+         // configured remotes. The selected bridge either already joined the
+         // user-present episode above or stays eligible for this path.
+@@ -9299,6 +9339,9 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
          } else if profile.model.isAppleSiriRemote {
              buttons = appleConnected ? .ready : .unknown
              buttonReason = appleConnected ? "apple_connected" : "apple_profile_not_connected"
@@ -190,7 +272,7 @@ index 44f03d1..782f5f4 100644
          } else if profile.model.isChromecastRemote {
              buttons = RemoteFunctionReadiness.chromecastButtons(
                  cachedPresent: chromecastHIDIsPresent,
-@@ -9333,6 +9359,11 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -10495,6 +10538,11 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
  
      @discardableResult
      private func performInternalAction(_ action: ButtonAction, source: String = "host_action") -> Bool {
@@ -202,48 +284,74 @@ index 44f03d1..782f5f4 100644
          if action == .openCommonPhrases {
              cancelPendingCommonPhraseButtonActions()
              return membershipFeature.openCommonPhrases(source: source)
-@@ -9347,6 +9378,35 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -10509,6 +10557,32 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
          return toggleLongRecording()
      }
  
-+#if SAYALL_PUBLIC_CHROMECAST_VOICE
++    #if SAYALL_PUBLIC_CHROMECAST_VOICE
 +    private func rememberCurrentChineseVoiceInputMethod() {
-+        let selected = OnboardingVoiceTool.chromecastTypingTool(
-+            activeSourceID: OnboardingInputSourceSwitcher.currentInputSourceID(), fallback: .unselected
-+        )
-+        guard selected != .unselected, selected != settings.lastChineseVoiceInputMethod else { return }
++        guard let selected = ChineseVoiceInputMethod.selected(
++            activeSourceID: OnboardingInputSourceSwitcher.currentInputSourceID()
++        ), selected != settings.lastChineseVoiceInputMethod else { return }
 +        settings.lastChineseVoiceInputMethod = selected
 +    }
 +
 +    private func switchChineseVoiceInputMethod() -> Bool {
-+        guard !isStreaming, !chromecastVoiceActive, !chromecastVoiceStopping else {
++        guard !isStreaming, !hasActiveVirtualAudioSource, !macMicrophoneState.isActive,
++              pendingBluetoothVoiceStartIdentifier == nil, pendingAppleRemoteVoiceStarts.isEmpty,
++              pendingMobileVoiceStartSource == nil else {
 +            AppLogger.shared.write("VOICE INPUT SWITCH result=ignored reason=voice_active")
 +            return false
 +        }
-+        let target = OnboardingVoiceTool.nextChineseVoiceInputMethod(
++        let target = ChineseVoiceInputMethod.next(
 +            activeSourceID: OnboardingInputSourceSwitcher.currentInputSourceID(),
 +            lastUsed: settings.lastChineseVoiceInputMethod
 +        )
-+        let result = target.preferredInputSourceID.map {
-+            OnboardingInputSourceSwitcher.selectEnabledInputSource(withID: $0)
-+        } ?? .unavailable
-+        if result == .selected {
-+            settings.lastChineseVoiceInputMethod = target
-+        }
++        let result = OnboardingInputSourceSwitcher.selectEnabledInputSource(withID: target.inputSourceID)
++        if result == .selected { settings.lastChineseVoiceInputMethod = target }
 +        AppLogger.shared.write("VOICE INPUT SWITCH target=\(target.rawValue) result=\(result.rawValue)")
 +        return result == .selected
 +    }
-+#endif
++    #endif
 +
      private func toggleLongRecording() -> Bool {
          if longRecordingRequested {
              stopLongRecording(reason: "button_toggle")
-@@ -10714,7 +10774,15 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -11001,10 +11075,16 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+         shouldKeepVirtualAudioActive(allowingIdleBridgeRelease: false)
+     }
+ 
++    private var chromecastAudioActivity: VirtualAudioConnectionLifecyclePolicy.ChromecastActivity {
++        .init(connected: chromecastStatus.isConnected, active: chromecastVoiceActive,
++              stopping: chromecastVoiceStopping, pendingStart: pendingChromecastVoiceStart)
++    }
++
+     private func shouldKeepVirtualAudioActive(allowingIdleBridgeRelease: Bool) -> Bool {
+-        VirtualAudioConnectionLifecyclePolicy.shouldBeActive(
+-            readyBluetoothBridgeCount: readyBluetoothBridgeCount,
+-            bluetoothVoiceActive: bluetoothVoiceActive,
++        let chromecast = chromecastAudioActivity
++        return VirtualAudioConnectionLifecyclePolicy.shouldBeActive(
++            readyBluetoothBridgeCount: readyBluetoothBridgeCount + chromecast.readyBridgeCount,
++            bluetoothVoiceActive: bluetoothVoiceActive || chromecast.hasVoice,
+             mobileVoiceActive: macMicrophoneEnabled || activeMobileVoiceSource != nil ||
+                 !appleRemoteVoiceDevices.isEmpty || appleRemoteVoiceStopping,
+             testToneActive: isPlayingTestTone,
+@@ -11015,7 +11095,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+     }
+ 
+     private var hasActiveVirtualAudioSource: Bool {
+-        bluetoothVoiceActive || activeMobileVoiceSource != nil ||
++        chromecastAudioActivity.hasVoice || bluetoothVoiceActive || activeMobileVoiceSource != nil ||
+             !appleRemoteVoiceDevices.isEmpty || appleRemoteVoiceStopping || isPlayingTestTone
+     }
+ 
+@@ -11890,7 +11970,15 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
          chromecastFeature.setVoiceMode(effectiveChromecastVoiceMode)
          // 映射总开关决定 HID 通道是否独占设备：它必须即时生效，否则界面上「已开启映射」
          // 而系统仍在消费这些按键，用户会以为映射没生效。
 +        #if SAYALL_PUBLIC_CHROMECAST_VOICE
-+        let permissions = appliedHIDPermissionSnapshot ?? .current
++        let permissions = HIDPermissionSnapshot.current
 +        chromecastFeature.setControlMappingEnabled(
 +            settings.chromecastEnabled && settings.customMappingEnabled &&
 +                permissions.inputMonitoringGranted && permissions.accessibilityGranted
@@ -254,7 +362,7 @@ index 44f03d1..782f5f4 100644
          if settings.chromecastEnabled {
              chromecastFeature.start()
          } else {
-@@ -10733,7 +10801,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -11909,7 +11997,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
          }
          chromecastStatus = status
          refreshChromecastHIDPresence()
@@ -263,30 +371,37 @@ index 44f03d1..782f5f4 100644
          if case let .connected(displayName) = status {
              let profileID = ensureChromecastProfile()
              if let name = RemoteDeviceNamePolicy.observedSystemName(from: displayName) {
-@@ -10795,18 +10863,30 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
-     /// 一次点按的按下时长：与小米蓝牙链路的 `VoiceFnTapSessionController` 保持一致。
-     private static let chromecastFunctionKeyTapDuration: TimeInterval = 0.12
+@@ -11921,7 +12009,8 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+             // 音频出口预热：否则首次按键要在「按下」的同时做一轮 REBIND（真机实测 ~30ms），
+             // 更关键的是根因 #4 那种「引擎在 startup 时没起来且无人修复」的竞态会在按键瞬间
+             // 才暴露（enqueue_failures 全量丢弃）。链路就绪即准备好出口，按键时只剩纯音频往返。
+-            ensureVirtualAudioOutputReady(reason: "chromecast_link_ready")
++            resumeVirtualAudioOutputIfNeeded(reason: "chromecast_connected")
++            scheduleIdleVirtualAudioRelease()
+         } else {
+             disconnectChromecastProfile(reason: "link_unavailable")
+         }
+@@ -11973,16 +12062,28 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
  
-+    private var chromecastVoiceInputTool: OnboardingVoiceTool {
-+        #if SAYALL_PUBLIC_CHROMECAST_VOICE
-+        if settings.isOnboardingComplete {
-+            return .chromecastTypingTool(
-+                activeSourceID: OnboardingInputSourceSwitcher.currentInputSourceID(),
-+                fallback: settings.onboardingVoiceTool
-+            )
-+        }
-+        #endif
-+        return settings.onboardingVoiceTool
-+    }
-+
      /// 当前应使用的驱动方式：由遥控器自己的语音模式 + 目标工具是否支持长按推导（见能力矩阵）。
      private var chromecastFunctionKeyDrive: ChromecastFunctionKeyDrive {
-         .resolve(
+-        .resolve(
++        #if SAYALL_PUBLIC_CHROMECAST_VOICE
++        // During onboarding use the staged tool. In daily use only a tap-only
++        // preference needs a live source check on the voice key's hot path.
++        let tool = settings.onboardingVoiceTool
++        let checkSource = settings.isOnboardingComplete && !tool.supportsHoldVoiceRecording
++        return .publicHoldDrive(
++            activeSourceID: checkSource ? OnboardingInputSourceSwitcher.currentInputSourceID() : nil,
++            tool: tool
++        )
++        #else
++        return .resolve(
              voiceMode: effectiveChromecastVoiceMode,
--            toolSupportsHoldVoiceRecording: settings.onboardingVoiceTool
--                .supportsHoldVoiceRecording
-+            toolSupportsHoldVoiceRecording: chromecastVoiceInputTool.supportsHoldVoiceRecording
+             toolSupportsHoldVoiceRecording: settings.onboardingVoiceTool
+                 .supportsHoldVoiceRecording
          )
++        #endif
      }
  
      /// 生效的语音模式：设备**自报**不支持「按一次收音」时，即使设置里存着 toggle 也按「按住说话」执行。
@@ -296,17 +411,74 @@ index 44f03d1..782f5f4 100644
          let declared = chromecastDeclaredCapabilities
          guard !declared.isEmpty, !declared.contains(.toggleVoiceGesture) else {
              return settings.chromecastVoiceMode
-@@ -10896,7 +10976,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+@@ -12001,6 +12102,10 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+         return names.isEmpty ? "none" : names.joined(separator: "+")
+     }
+ 
++    // The input source can change while the final buffers drain. End with
++    // the same key sequence chosen on press.
++    private var activeChromecastDrive: ChromecastFunctionKeyDrive?
++
+     /// 开始收音时驱动语音键。返回 false 表示按下失败（调用方按既有逻辑报失败）。
+     @discardableResult
+     private func beginChromecastFunctionKeyDrive() -> Bool {
+@@ -12012,6 +12117,7 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+                 owner: .chromecast
+             ) else { return false }
+         }
++        activeChromecastDrive = drive
+         guard drive.startEvents.contains(.release) else { return true }
+         // 点按式：延迟一个按下时长后松开，把「长按」变成一次点按。
+         // 不这样做的话 Fn 修饰位会在整个会话期间被按住，用户此时打字会变成 Fn 组合键。
+@@ -12027,7 +12133,8 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+     /// 返回值沿用既有判据：松开是否成功（`phase=completed result=stopped|release_failed`）。
+     @discardableResult
+     private func finishChromecastFunctionKeyDrive() -> Bool {
+-        let drive = chromecastFunctionKeyDrive
++        let drive = activeChromecastDrive ?? chromecastFunctionKeyDrive
++        activeChromecastDrive = nil
+         chromecastFunctionKeyTapRelease?.cancel()
+         chromecastFunctionKeyTapRelease = nil
+         if drive.stopEvents.contains(.press) {
+@@ -12120,7 +12227,21 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
              AppLogger.shared.write("CHROMECAST VOICE phase=rejected reason=mac_microphone_busy")
              return
          }
 -        guard ChromecastFeatureIntegration.isPackageIncluded, settings.chromecastEnabled else {
 +        guard ChromecastFeatureIntegration.isAvailable, settings.chromecastEnabled else {
++            return
++        }
++        cancelVirtualAudioReleaseIfPending(trigger: "chromecast_voice_start")
++        cancelIdleVirtualAudioRelease()
++        defer {
++            // Restore the idle deadline on early exits, e.g. a failed Fn press.
++            if !hasActiveVirtualAudioSource { scheduleIdleVirtualAudioRelease() }
++        }
++        if pendingChromecastVoiceStart, pendingChromecastVoiceStopReason != nil {
++            // Reuse the in-flight configuration and its ordered PCM buffer.
++            pendingChromecastVoiceStopReason = nil
++            chromecastVoiceActive = true
++            isChromecastVoiceActive = true
++            AppLogger.shared.write("CHROMECAST VOICE phase=resumed reason=rapid_repress configuring=true")
              return
          }
          if chromecastVoiceStopping {
+@@ -12374,6 +12495,13 @@ final class BridgeAppModel: NSObject, ObservableObject, XiaomiBluetoothBridgeDel
+         }
+         activeChromecastVoiceOperationID = nil
+         activeChromecastVoiceStartedAt = nil
++        if !hasActiveVirtualAudioSource {
++            if systemAudioSuspensionState.isSuspended || !chromecastStatus.isConnected {
++                releaseVirtualAudioOutputIfUnused(reason: "chromecast_stopped")
++            } else {
++                scheduleIdleVirtualAudioRelease()
++            }
++        }
+     }
+ 
+     // MARK: - Chromecast 普通按键（键位映射）
 diff --git a/Sources/RemoteMic/ChromecastFeatureIntegration.swift b/Sources/RemoteMic/ChromecastFeatureIntegration.swift
-index 20d4d7c..8625e9c 100644
+index 20d4d7c..4d9ad4d 100644
 --- a/Sources/RemoteMic/ChromecastFeatureIntegration.swift
 +++ b/Sources/RemoteMic/ChromecastFeatureIntegration.swift
 @@ -6,7 +6,7 @@ import SayAllChromecast
@@ -318,8 +490,19 @@ index 20d4d7c..8625e9c 100644
      case unavailable
      /// 包已编入但用户未启用。
      case disabled
-@@ -195,11 +195,10 @@ struct ChromecastRemoteControlEvent: Equatable {
+@@ -193,13 +193,21 @@ struct ChromecastRemoteControlEvent: Equatable {
+     let cancellationReason: String?
+ }
  
++#if SAYALL_PUBLIC_CHROMECAST_VOICE
++extension ChromecastFunctionKeyDrive {
++    static func publicHoldDrive(activeSourceID: String?, tool: OnboardingVoiceTool) -> Self {
++        if ChineseVoiceInputMethod.selected(activeSourceID: activeSourceID) != nil { return .hold }
++        return .resolve(voiceMode: .hold, toolSupportsHoldVoiceRecording: tool.supportsHoldVoiceRecording)
++    }
++}
++#endif
++
  /// Chromecast 硬件接入层。
  ///
 -/// 隔离保证：本类型与 Siri Remote 接入层互不引用；私有包缺失时全部方法退化为 no-op，
@@ -332,7 +515,7 @@ index 20d4d7c..8625e9c 100644
          return [0x9450]
          #else
          return []
-@@ -209,6 +208,8 @@ final class ChromecastFeatureIntegration {
+@@ -209,6 +217,8 @@ final class ChromecastFeatureIntegration {
          didSet {
              #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
              feature.prepareNativeInput = prepareNativeInput
@@ -341,7 +524,7 @@ index 20d4d7c..8625e9c 100644
              #endif
          }
      }
-@@ -216,6 +217,8 @@ final class ChromecastFeatureIntegration {
+@@ -216,6 +226,8 @@ final class ChromecastFeatureIntegration {
          didSet {
              #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
              feature.restoreNativeInput = restoreNativeInput
@@ -350,7 +533,7 @@ index 20d4d7c..8625e9c 100644
              #endif
          }
      }
-@@ -228,6 +231,16 @@ final class ChromecastFeatureIntegration {
+@@ -228,6 +240,16 @@ final class ChromecastFeatureIntegration {
          #endif
      }
  
@@ -367,7 +550,7 @@ index 20d4d7c..8625e9c 100644
      /// 链路状态变化。宿主据此刷新设置页与日志。
      var onStatusChange: ((ChromecastLinkStatus) -> Void)?
      /// 遥控器自报的能力变化（连接可用时给出位域，链路不可用时给出空集合）。
-@@ -249,6 +262,19 @@ final class ChromecastFeatureIntegration {
+@@ -249,6 +271,19 @@ final class ChromecastFeatureIntegration {
  
      #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
      private let feature: SayAllChromecastFeature
@@ -387,7 +570,7 @@ index 20d4d7c..8625e9c 100644
      #endif
  
      init() {
-@@ -277,18 +303,42 @@ final class ChromecastFeatureIntegration {
+@@ -277,18 +312,42 @@ final class ChromecastFeatureIntegration {
                  cancellationReason: event.cancellationReason?.logToken
              ))
          }
@@ -430,7 +613,7 @@ index 20d4d7c..8625e9c 100644
          #endif
      }
  
-@@ -296,6 +346,8 @@ final class ChromecastFeatureIntegration {
+@@ -296,28 +355,56 @@ final class ChromecastFeatureIntegration {
      func reconnect() {
          #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
          feature.reconnect()
@@ -439,7 +622,25 @@ index 20d4d7c..8625e9c 100644
          #endif
      }
  
-@@ -305,19 +357,29 @@ final class ChromecastFeatureIntegration {
++    #if SAYALL_PUBLIC_CHROMECAST_VOICE
++    func recoverAfterWake(reason: String) {
++        // Only the enabled host enters here. Startup may still be waiting on HID.
++        if voiceBridge.enabled {
++            voiceBridge.recoverAfterWake(reason: reason)
++        } else {
++            voiceBridge.start()
++        }
++    }
++
++    func refreshNativeInputAfterWake() {
++        guard publicVoiceConnected, publicMappingEnabled else { return }
++        hidControls.refreshNativeInputAfterWake()
++    }
++    #endif
++
+     func setVoiceMode(_ mode: ChromecastVoiceMode) {
+         #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
+         feature.setVoiceGestureMode(mode == .hold ? .hold : .toggle)
          #endif
      }
  
@@ -473,7 +674,7 @@ index 20d4d7c..8625e9c 100644
          #else
          return false
          #endif
-@@ -327,6 +389,8 @@ final class ChromecastFeatureIntegration {
+@@ -327,6 +414,8 @@ final class ChromecastFeatureIntegration {
      func notifyHostVoiceSessionEnded() {
          #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
          feature.notifyHostVoiceSessionEnded()
@@ -484,10 +685,10 @@ index 20d4d7c..8625e9c 100644
  
 diff --git a/Sources/RemoteMic/ChromecastHIDControls.swift b/Sources/RemoteMic/ChromecastHIDControls.swift
 new file mode 100644
-index 0000000..f89fc31
+index 0000000..fd36cc2
 --- /dev/null
 +++ b/Sources/RemoteMic/ChromecastHIDControls.swift
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,171 @@
 +#if SAYALL_PUBLIC_CHROMECAST_VOICE
 +import Foundation
 +import IOKit.hid
@@ -594,6 +795,16 @@ index 0000000..f89fc31
 +        prepare(attempt: 1)
 +    }
 +
++    func refreshNativeInputAfterWake() {
++        guard manager != nil, devices.count == 1 else { return }
++        // The service may reattach without a device removal callback. Reuse
++        // the normal readback and retry path, preserving original mappings.
++        retry?.cancel()
++        cancelPressedControls(reason: "wake")
++        readiness = .checking
++        prepare(attempt: 1)
++    }
++
 +    private func prepare(attempt: Int) {
 +        retry = nil
 +        guard manager != nil, devices.count == 1 else { return }
@@ -630,10 +841,14 @@ index 0000000..f89fc31
 +    private func reset(reason: String) {
 +        retry?.cancel()
 +        retry = nil
++        cancelPressedControls(reason: reason)
++        restoreNativeInput?()
++    }
++
++    private func cancelPressedControls(reason: String) {
 +        let cancelled = pressed
 +        pressed.removeAll()
 +        for control in cancelled { emit(control, .cancelled, reason: reason) }
-+        restoreNativeInput?()
 +    }
 +
 +    private func emit(_ control: ChromecastRemoteControl, _ phase: ChromecastRemoteControlPhase, reason: String? = nil) {
@@ -647,10 +862,10 @@ index 0000000..f89fc31
 +#endif
 diff --git a/Sources/RemoteMic/ChromecastVoiceBridge.swift b/Sources/RemoteMic/ChromecastVoiceBridge.swift
 new file mode 100644
-index 0000000..eae7c65
+index 0000000..e9961e7
 --- /dev/null
 +++ b/Sources/RemoteMic/ChromecastVoiceBridge.swift
-@@ -0,0 +1,361 @@
+@@ -0,0 +1,429 @@
 +#if SAYALL_PUBLIC_CHROMECAST_VOICE
 +import CoreBluetooth
 +import Foundation
@@ -675,7 +890,19 @@ index 0000000..eae7c65
 +    private let makeCentral: (CBCentralManagerDelegate) -> CBCentralManager?
 +    private var admitted = false
 +    private var requestedCapabilities = false
-+    private var rejected = Set<UUID>()
++    enum LinkFailure: String {
++        case pnpMismatch = "pnp_mismatch"
++        case serviceUnavailable = "service_unavailable"
++        case pnpUnavailable = "pnp_unavailable"
++        case initializationTimeout = "initialization_timeout"
++        case subscriptionFailed = "subscription_failed"
++        case transportError = "transport_error"
++        case disconnected
++    }
++
++    private(set) var rejected = Set<UUID>()
++    private var fastRetries = 0
++    private let scheduleRetry: (TimeInterval, DispatchWorkItem) -> Void
 +    private var retry: Timer?
 +    private var extend: Timer?
 +    private var initializationTimeout: DispatchWorkItem?
@@ -703,10 +930,16 @@ index 0000000..eae7c65
 +    }
 +    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 +
-+    init(makeCentral: @escaping (CBCentralManagerDelegate) -> CBCentralManager? = {
-+        CBCentralManager(delegate: $0, queue: .main)
-+    }) {
++    init(
++        makeCentral: @escaping (CBCentralManagerDelegate) -> CBCentralManager? = {
++            CBCentralManager(delegate: $0, queue: .main)
++        },
++        scheduleRetry: @escaping (TimeInterval, DispatchWorkItem) -> Void = { delay, work in
++            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
++        }
++    ) {
 +        self.makeCentral = makeCentral
++        self.scheduleRetry = scheduleRetry
 +        super.init()
 +        voice.onWrite = { [weak self] in self?.write($0) }
 +        voice.onStart = { [weak self] in self?.onVoiceStart?() }
@@ -730,9 +963,10 @@ index 0000000..eae7c65
 +    func start() {
 +        guard !enabled, !stopping else { return }
 +        enabled = true
++        fastRetries = 0
 +        central = makeCentral(self)
 +        retry = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-+            guard let self, self.enabled else { return }
++            guard let self, self.enabled, self.reconnectWork == nil else { return }
 +            if self.central?.state == .unauthorized,
 +               CBCentralManager.authorization == .allowedAlways {
 +                self.central?.delegate = nil
@@ -771,10 +1005,42 @@ index 0000000..eae7c65
 +        start()
 +    }
 +
++    static func isHealthy(status: ChromecastLinkStatus, poweredOn: Bool, connected: Bool,
++                          audioSubscribed: Bool, controlSubscribed: Bool) -> Bool {
++        status.isConnected && poweredOn && connected && audioSubscribed && controlSubscribed
++    }
++
++    func recoverAfterWake(reason: String) {
++        guard enabled, !stopping else { return }
++        if Self.isHealthy(status: status, poweredOn: central?.state == .poweredOn,
++                          connected: peripheral?.state == .connected,
++                          audioSubscribed: audio?.isNotifying == true,
++                          controlSubscribed: control?.isNotifying == true) {
++            onLog?("G9N9N WAKE result=preserved reason=\(reason)")
++            return
++        }
++        onLog?("G9N9N WAKE result=reconnecting reason=\(reason)")
++        reconnectWork?.cancel()
++        reconnectWork = nil
++        fastRetries = 0
++        clearConnection()
++        status = .disconnected
++        restartDiscovery()
++    }
++
++    private func restartDiscovery() {
++        guard enabled, !stopping else { return }
++        // Isolate delayed disconnects from a newly connected instance of the
++        // same UUID. The new manager discovers as soon as it reports poweredOn.
++        central?.delegate = nil
++        if central?.isScanning == true { central?.stopScan() }
++        central = makeCentral(self)
++    }
++
 +    func hostEnded() { voice.cancel(reason: "host_stop", now: now) }
 +
 +    private func discover() {
-+        guard enabled, let central, central.state == .poweredOn, peripheral == nil else { return }
++        guard enabled, reconnectWork == nil, let central, central.state == .poweredOn, peripheral == nil else { return }
 +        status = .searching
 +        let candidates = central.retrieveConnectedPeripherals(withServices: [Self.service])
 +        if let candidate = candidates.first(where: {
@@ -787,16 +1053,15 @@ index 0000000..eae7c65
 +    }
 +
 +    private func connect(_ candidate: CBPeripheral) {
-+        guard enabled, peripheral == nil, !rejected.contains(candidate.identifier) else { return }
++        guard enabled, reconnectWork == nil, peripheral == nil, !rejected.contains(candidate.identifier) else { return }
 +        central?.stopScan()
 +        peripheral = candidate
 +        candidate.delegate = self
 +        status = .connecting
 +        central?.connect(candidate)
 +        let timeout = DispatchWorkItem { [weak self, weak candidate] in
-+            guard let self, self.peripheral === candidate else { return }
-+            self.onLog?("G9N9N LINK phase=failed reason=initialization_timeout")
-+            if let candidate { self.reject(candidate, reason: "initialization_timeout") }
++            guard let self, let candidate, self.peripheral === candidate, !self.status.isConnected else { return }
++            self.handleFailure(.initializationTimeout, identifier: candidate.identifier)
 +        }
 +        initializationTimeout = timeout
 +        DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: timeout)
@@ -827,7 +1092,7 @@ index 0000000..eae7c65
 +    private func verifyIdentity(_ data: Data) {
 +        guard let peripheral, !admitted else { return }
 +        guard Self.matchesPnPID(data) else {
-+            reject(peripheral, reason: "pnp_mismatch")
++            handleFailure(.pnpMismatch, identifier: peripheral.identifier)
 +            return
 +        }
 +        admitted = true
@@ -841,12 +1106,31 @@ index 0000000..eae7c65
 +        }
 +    }
 +
-+    private func reject(_ peripheral: CBPeripheral, reason: String) {
-+        guard self.peripheral === peripheral else { return }
-+        rejected.insert(peripheral.identifier)
-+        onLog?("G9N9N LINK phase=rejected reason=\(reason)")
-+        clearConnection()
-+        discover()
++    func handleFailure(_ failure: LinkFailure, identifier: UUID) {
++        guard enabled, !stopping, reconnectWork == nil else { return }
++        switch failure {
++        case .pnpMismatch, .serviceUnavailable, .pnpUnavailable:
++            rejected.insert(identifier)
++            onLog?("G9N9N LINK phase=rejected reason=\(failure.rawValue)")
++            clearConnection()
++            discover()
++        case .initializationTimeout, .subscriptionFailed, .transportError, .disconnected:
++            clearConnection()
++            status = .disconnected
++            guard enabled else { return }
++            // Three prompt attempts, then fall back to the normal polling interval.
++            let delay: TimeInterval = fastRetries < 3 ? 1.5 : 15
++            fastRetries = min(3, fastRetries + 1)
++            let work = DispatchWorkItem { [weak self] in
++                guard let self, self.enabled else { return }
++                self.reconnectWork = nil
++                self.onLog?("G9N9N LINK phase=retrying reason=\(failure.rawValue)")
++                self.restartDiscovery()
++            }
++            reconnectWork = work
++            onLog?("G9N9N LINK phase=failed reason=\(failure.rawValue) retry_ms=\(Int(delay * 1000))")
++            scheduleRetry(delay, work)
++        }
 +    }
 +
 +    private func negotiate() {
@@ -910,33 +1194,31 @@ index 0000000..eae7c65
 +
 +    private func disconnected(_ central: CBCentralManager, _ peripheral: CBPeripheral) {
 +        guard self.central === central, self.peripheral === peripheral else { return }
-+        clearConnection()
-+        status = .disconnected
-+        reconnectWork?.cancel()
-+        let retry = DispatchWorkItem { [weak self, weak central] in
-+            guard let self, let central, self.enabled, self.central === central else { return }
-+            self.discover()
-+        }
-+        reconnectWork = retry
-+        // Recover an observed disconnect promptly; keep the 15s poll for sleeping
-+        // devices that have not reappeared, rather than making each voice press wait.
-+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: retry)
++        handleFailure(.disconnected, identifier: peripheral.identifier)
 +    }
 +
 +    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
 +        guard self.peripheral === peripheral else { return }
-+        guard error == nil, peripheral.services?.contains(where: { $0.uuid == Self.service }) == true,
++        guard error == nil else {
++            handleFailure(.transportError, identifier: peripheral.identifier)
++            return
++        }
++        guard peripheral.services?.contains(where: { $0.uuid == Self.service }) == true,
 +              let dis = peripheral.services?.first(where: { $0.uuid == Self.dis }) else {
-+            reject(peripheral, reason: "service_unavailable")
++            handleFailure(.serviceUnavailable, identifier: peripheral.identifier)
 +            return
 +        }
 +        peripheral.discoverCharacteristics([Self.pnpID], for: dis)
 +    }
 +
 +    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-+        guard self.peripheral === peripheral, error == nil else { return }
++        guard self.peripheral === peripheral else { return }
++        guard error == nil else {
++            handleFailure(.transportError, identifier: peripheral.identifier)
++            return
++        }
 +        if service.uuid == Self.dis, service.characteristics?.contains(where: { $0.uuid == Self.pnpID }) != true {
-+            reject(peripheral, reason: "pnp_unavailable")
++            handleFailure(.pnpUnavailable, identifier: peripheral.identifier)
 +            return
 +        }
 +        for characteristic in service.characteristics ?? [] {
@@ -958,22 +1240,22 @@ index 0000000..eae7c65
 +
 +    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
 +        guard self.peripheral === peripheral else { return }
-+        if error != nil {
-+            onLog?("G9N9N LINK phase=failed reason=subscription_failed")
-+            clearConnection()
-+            status = .disconnected
++        if error != nil || !characteristic.isNotifying {
++            handleFailure(.subscriptionFailed, identifier: peripheral.identifier)
 +        } else { negotiate() }
 +    }
 +
 +    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
 +        guard self.peripheral === peripheral, error != nil else { return }
-+        onLog?("G9N9N WRITE phase=failed reason=transport_error")
-+        clearConnection()
-+        status = .disconnected
++        handleFailure(.transportError, identifier: peripheral.identifier)
 +    }
 +
 +    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-+        guard self.peripheral === peripheral, error == nil, let data = characteristic.value else { return }
++        guard self.peripheral === peripheral else { return }
++        guard error == nil, let data = characteristic.value else {
++            handleFailure(.transportError, identifier: peripheral.identifier)
++            return
++        }
 +        switch characteristic.uuid {
 +        case Self.pnpID:
 +            verifyIdentity(data)
@@ -988,6 +1270,7 @@ index 0000000..eae7c65
 +                }
 +                initializationTimeout?.cancel()
 +                initializationTimeout = nil
++                fastRetries = 0
 +                onCapabilities?([.voiceStream])
 +                status = .connected(displayName: peripheral.name ?? "")
 +            } else {
@@ -1014,7 +1297,7 @@ index 0000000..eae7c65
 +#endif
 diff --git a/Sources/RemoteMic/ChromecastVoiceRemoteDrawing.swift b/Sources/RemoteMic/ChromecastVoiceRemoteDrawing.swift
 new file mode 100644
-index 0000000..997f25f
+index 0000000..6f7fe55
 --- /dev/null
 +++ b/Sources/RemoteMic/ChromecastVoiceRemoteDrawing.swift
 @@ -0,0 +1,79 @@
@@ -1045,7 +1328,7 @@ index 0000000..997f25f
 +        ZStack {
 +            RoundedRectangle(cornerRadius: 43)
 +                .fill(Color(red: 0.99, green: 0.99, blue: 1))
-+                .strokeBorder(outline, lineWidth: 1)
++                .overlay(RoundedRectangle(cornerRadius: 43).strokeBorder(outline, lineWidth: 1))
 +                .frame(width: 100, height: 280)
 +                .position(x: 54, y: 145)
 +            VStack(spacing: 12) {
@@ -1059,12 +1342,12 @@ index 0000000..997f25f
 +            .position(x: 105, y: 117)
 +            Circle()
 +                .fill(buttonColor)
-+                .strokeBorder(outline, lineWidth: 1)
++                .overlay(Circle().strokeBorder(outline, lineWidth: 1))
 +                .frame(width: 74, height: 74)
 +                .position(x: 54, y: 55)
 +            Circle()
 +                .fill(.white)
-+                .strokeBorder(outline, lineWidth: 1)
++                .overlay(Circle().strokeBorder(outline, lineWidth: 1))
 +                .frame(width: 36, height: 36)
 +                .position(x: 54, y: 55)
 +
@@ -1099,10 +1382,10 @@ index 0000000..997f25f
 +#endif
 diff --git a/Sources/RemoteMic/ChromecastVoiceSession.swift b/Sources/RemoteMic/ChromecastVoiceSession.swift
 new file mode 100644
-index 0000000..4d820f0
+index 0000000..c879ed4
 --- /dev/null
 +++ b/Sources/RemoteMic/ChromecastVoiceSession.swift
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,175 @@
 +#if SAYALL_PUBLIC_CHROMECAST_VOICE
 +import Foundation
 +
@@ -1126,6 +1409,7 @@ index 0000000..4d820f0
 +    private var pendingSync: (Int, Int)?
 +    private var frames = 0
 +    private var samples = 0
++    private var triggerDownAt: TimeInterval?
 +    private var startedAt: TimeInterval = 0
 +    private var firstPCM = false
 +
@@ -1147,6 +1431,7 @@ index 0000000..4d820f0
 +            if stopDeadline != nil { finish(reason: .holdRelease, now: now) }
 +            guard !active else { return }
 +            cancelled = false
++            triggerDownAt = now
 +            // HTT remotes open their own stream. MIC_OPEN can replace it mid-press.
 +            guard caps.interaction != 0x03 else { return }
 +            begin(now: now)
@@ -1164,6 +1449,7 @@ index 0000000..4d820f0
 +            if !active { begin(now: now) }
 +            hostOpenedStream = bytes[1] == 0
 +        case 0x00:
++            triggerDownAt = nil
 +            cancelled = false
 +            guard active, stopDeadline == nil else { return }
 +            // Keep accepting ordered tail notifications before the host drains audio.
@@ -1214,6 +1500,7 @@ index 0000000..4d820f0
 +    func reset(now: TimeInterval) {
 +        cancel(reason: "disconnect", now: now)
 +        capabilities = nil
++        triggerDownAt = nil
 +        sessionID = 0
 +        cancelled = false
 +    }
@@ -1224,7 +1511,8 @@ index 0000000..4d820f0
 +        frames = 0
 +        samples = 0
 +        firstPCM = false
-+        startedAt = now
++        startedAt = triggerDownAt ?? now
++        triggerDownAt = nil
 +        stopDeadline = nil
 +        accumulator = FrameAccumulator()
 +        pendingSync = nil
@@ -1259,21 +1547,25 @@ index 0000000..4d820f0
 +
 +    private func finish(reason: ChromecastVoiceEndReason, now: TimeInterval) {
 +        guard active else { return }
++        let interruptedSamples = reason.isNormal ? 0 : accumulator.pending.count * 2
 +        if reason.isNormal { flushPartial(now: now) } else { accumulator = FrameAccumulator() }
 +        active = false
 +        hostOpenedStream = false
 +        pendingSync = nil
 +        stopDeadline = nil
-+        onLog?("G9N9N VOICE phase=completed generation=\(generation) completion=\(reason.isNormal ? "normal" : "forced") reason=\(reason.logToken) frames=\(frames) samples=\(samples) elapsed_ms=\(Int(max(0, now - startedAt) * 1000))")
++        onLog?("G9N9N VOICE phase=capture_ended generation=\(generation) " +
++            "completion=\(reason.isNormal ? "normal" : "forced") reason=\(reason.logToken) " +
++            "frames=\(frames) samples=\(samples) audio_interrupted_samples=\(interruptedSamples) " +
++            "elapsed_ms=\(Int(max(0, now - startedAt) * 1000))")
 +        onStop?(reason)
 +    }
 +}
 +#endif
 diff --git a/Sources/RemoteMic/FirstUseDiagnostics.swift b/Sources/RemoteMic/FirstUseDiagnostics.swift
-index 1daf56f..2ce361b 100644
+index a912bf7..7bd620f 100644
 --- a/Sources/RemoteMic/FirstUseDiagnostics.swift
 +++ b/Sources/RemoteMic/FirstUseDiagnostics.swift
-@@ -409,7 +409,10 @@ struct FirstUseDiagnosticContext: Equatable {
+@@ -417,7 +417,10 @@ struct FirstUseDiagnosticContext: Equatable {
              if !capabilities.accessibilityGranted { return .accessibilityPermissionDenied }
          case .remote:
              if !capabilities.remoteConnected { return .remoteNotFound }
@@ -1286,10 +1578,10 @@ index 1daf56f..2ce361b 100644
              if !hasSelectedAudioUID { return .audioNoOutputDevice }
              if !capabilities.audioOutputSelected { return .audioSelectedDeviceMissing }
 diff --git a/Sources/RemoteMic/KeyboardInjector.swift b/Sources/RemoteMic/KeyboardInjector.swift
-index df407bc..05a799d 100644
+index 3ceb101..a408619 100644
 --- a/Sources/RemoteMic/KeyboardInjector.swift
 +++ b/Sources/RemoteMic/KeyboardInjector.swift
-@@ -826,6 +826,10 @@ enum KeyboardInjector {
+@@ -854,6 +854,10 @@ enum KeyboardInjector {
              break
          case .toggleLongRecording, .openCommonPhrases:
              break
@@ -1301,28 +1593,10 @@ index df407bc..05a799d 100644
               .openSlack, .openWeCom, .openNeteaseMusic, .openChrome, .openSafari, .openZed, .openDimAgent:
              break
 diff --git a/Sources/RemoteMic/OnboardingFlow.swift b/Sources/RemoteMic/OnboardingFlow.swift
-index f66083d..e585a0c 100644
+index 9720321..688716b 100644
 --- a/Sources/RemoteMic/OnboardingFlow.swift
 +++ b/Sources/RemoteMic/OnboardingFlow.swift
-@@ -171,6 +171,17 @@ enum OnboardingVoiceTool: String, CaseIterable, Codable, Identifiable {
-     var requiresFunctionKeySetup: Bool {
-         preferredInputSourceID != nil
-     }
-+
-+    static func chromecastTypingTool(activeSourceID: String?, fallback: Self) -> Self {
-+        [Self.doubao, .weixin].first { $0.preferredInputSourceID == activeSourceID } ?? fallback
-+    }
-+
-+#if SAYALL_PUBLIC_CHROMECAST_VOICE
-+    static func nextChineseVoiceInputMethod(activeSourceID: String?, lastUsed: Self?) -> Self {
-+        chromecastTypingTool(activeSourceID: activeSourceID, fallback: lastUsed ?? .unselected) == .doubao
-+            ? .weixin : .doubao
-+    }
-+#endif
- }
- 
- /// 提示词放在本地化资源中；源码只负责按语言读取，避免长文案和产品配置混在一起。
-@@ -373,7 +384,9 @@ enum OnboardingControlSource: String, CaseIterable, Codable, Identifiable {
+@@ -335,7 +335,9 @@ enum OnboardingControlSource: String, CaseIterable, Codable, Identifiable {
              return []
          case .xiaomiRemote, .siriRemote:
              return [.hold]
@@ -1333,7 +1607,7 @@ index f66083d..e585a0c 100644
              return [.hold, .toggle]
          }
      }
-@@ -650,7 +663,7 @@ enum OnboardingControlSourceVisibilityPolicy {
+@@ -703,7 +705,7 @@ enum OnboardingControlSourceVisibilityPolicy {
      static func visibleSources(
          _ sources: [OnboardingControlSource]
      ) -> [OnboardingControlSource] {
@@ -1342,29 +1616,29 @@ index f66083d..e585a0c 100644
      }
  }
  
-@@ -670,8 +683,11 @@ struct OnboardingVoicePairingPlan: Equatable {
-     ) -> Self? {
+@@ -724,7 +726,11 @@ struct OnboardingVoicePairingPlan: Equatable {
          guard tool != .unselected, controlSource != .unselected else { return nil }
          let profile = VoiceToolAdapterProfile.profile(for: tool)
-+        let usesChromecastHold = controlSource == .chromecastRemote &&
-+            ChromecastFeatureIntegration.usesPublicAdapter &&
-+            (tool == .doubao || tool == .weixin)
  
 -        if let userBinding {
-+        if let userBinding, !usesChromecastHold || userBinding.gestureMode == .hold {
++        // Generic voice apps on the public G9N9N path use a held Fn even
++        // when a previous remote saved a toggle preference.
++        let requiresHold = ChromecastFeatureIntegration.usesPublicAdapter &&
++            controlSource == .chromecastRemote && tool == .other
++        if let userBinding, !requiresHold || userBinding.gestureMode == .hold {
              var effectiveBinding = userBinding
              if forceFunctionKey {
                  effectiveBinding = VoiceToolUserBinding(
-@@ -698,7 +714,7 @@ struct OnboardingVoicePairingPlan: Equatable {
+@@ -751,7 +757,7 @@ struct OnboardingVoicePairingPlan: Equatable {
              )
          }
  
 -        let candidates = gestureCandidates(
-+        let candidates: [VoiceGestureMode] = usesChromecastHold ? [.hold] : gestureCandidates(
++        let candidates: [VoiceGestureMode] = requiresHold ? [.hold] : gestureCandidates(
              profile: profile,
              controlSource: controlSource,
              preferredGesture: preferredGesture
-@@ -766,7 +782,7 @@ struct OnboardingVoicePairingPlan: Equatable {
+@@ -819,7 +825,7 @@ struct OnboardingVoicePairingPlan: Equatable {
              binding.shortcut == .function &&
              !controlSource.supportedGestureModes.contains(.toggle)
          let chromecastMode: ChromecastVoiceMode? = controlSource == .chromecastRemote
@@ -1373,7 +1647,7 @@ index f66083d..e585a0c 100644
              : nil
          return Self(
              binding: binding,
-@@ -1035,7 +1051,8 @@ enum OnboardingFlowPolicy {
+@@ -1084,7 +1090,8 @@ enum OnboardingFlowPolicy {
                      capabilities.inputMonitoringGranted) &&
                  capabilities.accessibilityGranted
          case .remote:
@@ -1384,25 +1658,82 @@ index f66083d..e585a0c 100644
              return OnboardingAudioReadinessPolicy.isSatisfied(
                  controlMethod: controlMethod,
 diff --git a/Sources/RemoteMic/OnboardingInputSourceSwitcher.swift b/Sources/RemoteMic/OnboardingInputSourceSwitcher.swift
-index f17c842..205114f 100644
+index 884f761..24e3a8a 100644
 --- a/Sources/RemoteMic/OnboardingInputSourceSwitcher.swift
 +++ b/Sources/RemoteMic/OnboardingInputSourceSwitcher.swift
-@@ -26,6 +26,10 @@ enum OnboardingSystemFunctionKeyUsage: Equatable {
+@@ -1,5 +1,31 @@
+ import AppKit
+ import Foundation
++#if SAYALL_PUBLIC_CHROMECAST_VOICE
++import Carbon
++
++/// A mapping preference, independent of the onboarding voice tool and its saved binding.
++enum ChineseVoiceInputMethod: String, Codable, Equatable {
++    case doubao
++    case weixin
++
++    var inputSourceID: String {
++        switch self {
++        case .doubao: return "com.bytedance.inputmethod.doubaoime.pinyin"
++        case .weixin: return "com.tencent.inputmethod.wetype.pinyin"
++        }
++    }
++
++    static func selected(activeSourceID: String?, fallback: Self? = nil) -> Self? {
++        if activeSourceID == Self.doubao.inputSourceID { return .doubao }
++        if activeSourceID == Self.weixin.inputSourceID { return .weixin }
++        return fallback
++    }
++
++    static func next(activeSourceID: String?, lastUsed: Self?) -> Self {
++        selected(activeSourceID: activeSourceID, fallback: lastUsed) == .doubao ? .weixin : .doubao
++    }
++}
++#endif
+ 
+ enum OnboardingSystemFunctionKeyUsage: Equatable {
+     case available
+@@ -17,6 +43,35 @@ enum OnboardingSystemFunctionKeyUsage: Equatable {
  }
  
  enum OnboardingInputSourceSwitcher {
-+#if SAYALL_PUBLIC_CHROMECAST_VOICE
++    #if SAYALL_PUBLIC_CHROMECAST_VOICE
 +    static let selectedSourceChanged = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
-+#endif
++
++    enum SelectionResult: String { case selected, unavailable, failed }
++
++    static func currentInputSourceID() -> String? {
++        guard let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return nil }
++        return inputSourceID(current)
++    }
++
++    static func selectEnabledInputSource(withID targetID: String) -> SelectionResult {
++        guard ChineseVoiceInputMethod.selected(activeSourceID: targetID) != nil,
++              let enabled = TISCreateInputSourceList(nil, false)?.takeRetainedValue() else {
++            return .unavailable
++        }
++        for item in enabled as NSArray {
++            let source = item as! TISInputSource
++            guard inputSourceID(source) == targetID else { continue }
++            return TISSelectInputSource(source) == noErr ? .selected : .failed
++        }
++        return .unavailable
++    }
++
++    private static func inputSourceID(_ source: TISInputSource) -> String? {
++        guard let pointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return nil }
++        return Unmanaged<CFTypeRef>.fromOpaque(pointer).takeUnretainedValue() as? String
++    }
++    #endif
 +
      static func applicationURL(for voiceTool: OnboardingVoiceTool) -> URL? {
          if let bundleIdentifier = voiceTool.applicationBundleIdentifier {
              return NSWorkspace.shared.urlForApplication(
 diff --git a/Sources/RemoteMic/OnboardingView.swift b/Sources/RemoteMic/OnboardingView.swift
-index 84d991c..8858553 100644
+index 01221de..a9ccdc1 100644
 --- a/Sources/RemoteMic/OnboardingView.swift
 +++ b/Sources/RemoteMic/OnboardingView.swift
-@@ -813,6 +813,9 @@ struct OnboardingView: View {
+@@ -837,6 +837,9 @@ struct OnboardingView: View {
                  ForEach(availablePhysicalControlCards) { card in
                      physicalRemoteCard(card, compact: compact)
                  }
@@ -1412,7 +1743,7 @@ index 84d991c..8858553 100644
              }
  
              if !availableAlternativeControlSources.isEmpty {
-@@ -1026,7 +1029,11 @@ struct OnboardingView: View {
+@@ -1055,7 +1058,11 @@ struct OnboardingView: View {
                          .lineLimit(1)
                          .truncationMode(.tail)
                          .layoutPriority(1)
@@ -1425,7 +1756,7 @@ index 84d991c..8858553 100644
                          .font(.system(size: 12))
                          .foregroundStyle(.secondary)
                          .multilineTextAlignment(.leading)
-@@ -1768,7 +1775,11 @@ struct OnboardingView: View {
+@@ -1755,7 +1762,11 @@ struct OnboardingView: View {
      private var remoteContent: some View {
          switch settings.onboardingControlMethod {
          case .physicalRemote:
@@ -1438,7 +1769,7 @@ index 84d991c..8858553 100644
          case .iPhoneApp:
              iPhoneRemoteContent
          case .webRemote:
-@@ -1778,6 +1789,30 @@ struct OnboardingView: View {
+@@ -1765,6 +1776,32 @@ struct OnboardingView: View {
          }
      }
  
@@ -1460,8 +1791,10 @@ index 84d991c..8858553 100644
 +                compact: true
 +            )
 +            Button(localization.text("onboarding.remote.open_bluetooth"), action: openBluetoothSettings)
-+            Button(localization.text("onboarding.remote.reconnect")) {
-+                prepareSelectedControlConnection()
++            if !selectedControlConnected {
++                Button(localization.text("onboarding.remote.reconnect")) {
++                    prepareSelectedControlConnection()
++                }
 +            }
 +        }
 +    }
@@ -1469,17 +1802,25 @@ index 84d991c..8858553 100644
      private var physicalRemoteContent: some View {
          VStack(alignment: .leading, spacing: 18) {
              onboardingTitle("onboarding.remote.title")
-@@ -2970,6 +3005,9 @@ struct OnboardingView: View {
+@@ -2971,6 +3008,9 @@ struct OnboardingView: View {
              ChromecastConnectionPhoto()
                  .scaleEffect(1.8)
                  .frame(width: 190, height: 360)
 +            #elseif SAYALL_PUBLIC_CHROMECAST_VOICE
-+            ChromecastVoiceRemoteDrawing(voiceActive: model.isStreaming)
++            ChromecastVoiceRemoteDrawing(voiceActive: model.isChromecastVoiceActive)
 +                .frame(width: 164, height: 360)
              #else
              remotePhotoPlaceholder
              #endif
-@@ -4529,7 +4567,7 @@ struct OnboardingView: View {
+@@ -3671,6 +3711,7 @@ struct OnboardingView: View {
+     }
+ 
+     private var selectedControlConnected: Bool {
++        if usesPublicChromecastVoice { return model.chromecastStatus.isConnected }
+         if settings.onboardingControlMethod == .physicalRemote {
+             return OnboardingFlowPolicy.isPhysicalRemoteRecognized(
+                 at: settings.onboardingStep,
+@@ -4464,7 +4505,7 @@ struct OnboardingView: View {
                  return
              }
          }
@@ -1488,7 +1829,31 @@ index 84d991c..8858553 100644
              selectControlSource(.unselected)
              settings.setOnboardingStep(.remoteAvailability)
              return
-@@ -5387,6 +5425,10 @@ struct OnboardingView: View {
+@@ -5197,8 +5238,13 @@ struct OnboardingView: View {
+             model.applyHIDSettings()
+         case .chromecastRemote:
+             #if SAYALL_CHROMECAST_ENABLED
++            #if SAYALL_PUBLIC_CHROMECAST_VOICE
++            settings.chromecastEnabled = true
++            #endif
+             model.applyChromecastSettings()
+-            model.reconnectChromecast()
++            if !usesPublicChromecastVoice || !model.chromecastStatus.isConnected {
++                model.reconnectChromecast()
++            }
+             #endif
+         case .appleCompanion:
+             model.enablePhoneRemoteConnection()
+@@ -5297,6 +5343,8 @@ struct OnboardingView: View {
+                 selectedModel: settings.onboardingXiaomiRemoteModel,
+                 activeProfileID: activeProfileID
+             )
++        case .chromecastRemote where usesPublicChromecastVoice:
++            return source == .bluetoothRemote && model.activePhysicalVoiceControlSource == .chromecastRemote
+         case .siriRemote, .chromecastRemote:
+             return source == .bluetoothRemote &&
+                 (model.activePhysicalVoiceControlSource == settings.onboardingControlSource ||
+@@ -5336,6 +5384,10 @@ struct OnboardingView: View {
          }
          if settings.onboardingStep == .voiceTest {
              settings.verifyOnboardingVoiceBinding()
@@ -1499,7 +1864,7 @@ index 84d991c..8858553 100644
          }
          if settings.onboardingStep != .voiceTest {
              settings.recordFirstUseEvent(.passed, step: settings.onboardingStep)
-@@ -5410,6 +5452,7 @@ struct OnboardingView: View {
+@@ -5359,6 +5411,7 @@ struct OnboardingView: View {
      }
  
      private var previousStep: OnboardingStep? {
@@ -1508,23 +1873,26 @@ index 84d991c..8858553 100644
      }
  
 diff --git a/Sources/RemoteMic/RemoteButtons.swift b/Sources/RemoteMic/RemoteButtons.swift
-index 548d9b7..e1790ff 100644
+index 499a10c..06831a9 100644
 --- a/Sources/RemoteMic/RemoteButtons.swift
 +++ b/Sources/RemoteMic/RemoteButtons.swift
-@@ -192,9 +192,9 @@ extension RemoteButton {
+@@ -192,9 +192,13 @@ extension RemoteButton {
          case .tv: return "tv"
          case .playPause: return "playpause.fill"
          case .mute: return "speaker.slash"
 -        // 这三颗键只属于 Chromecast 遥控器，由它自己的画布渲染；小米画布的卡片集合是
 -        // `RemoteButton.xiaomiCases`，不会出现它们，这里只是满足枚举穷尽性。
--        case .youtube, .netflix, .input: return "questionmark"
++        #if SAYALL_PUBLIC_CHROMECAST_VOICE
 +        case .youtube: return "play.rectangle"
 +        case .netflix: return "film"
 +        case .input: return "questionmark"
++        #else
+         case .youtube, .netflix, .input: return "questionmark"
++        #endif
          }
      }
  
-@@ -980,6 +980,9 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
+@@ -1017,6 +1021,9 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
      case volumeUp
      case volumeDown
      case volumeMute
@@ -1534,7 +1902,7 @@ index 548d9b7..e1790ff 100644
      case playPause
      case previousCommandLeft
      case nextCommandRight
-@@ -1058,6 +1061,9 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
+@@ -1099,6 +1106,9 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
          case .volumeUp: return localization.text("action.system_volume_up")
          case .volumeDown: return localization.text("action.system_volume_down")
          case .volumeMute: return localization.text("action.system_mute")
@@ -1544,18 +1912,18 @@ index 548d9b7..e1790ff 100644
          case .playPause: return localization.text("action.play_pause")
          case .previousCommandLeft: return localization.text("action.previous_command_left")
          case .nextCommandRight: return localization.text("action.next_command_right")
-@@ -1246,6 +1252,10 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
+@@ -1285,6 +1295,10 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
+              .volumeUp, .volumeDown, .volumeMute,
+              .playPause, .previousCommandLeft, .nextCommandRight, .toggleLongRecording:
              return .systemAndMedia
-         case .customShortcut:
-             return .customShortcuts
-+#if SAYALL_PUBLIC_CHROMECAST_VOICE
++        #if SAYALL_PUBLIC_CHROMECAST_VOICE
 +        case .switchChineseVoiceInputMethod:
 +            return .systemAndMedia
-+#endif
-         case .focusInput:
-             return .custom
-         case .combinationAction:
-@@ -1317,7 +1327,10 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
++        #endif
+         case .mouseMoveUp, .mouseMoveDown, .mouseMoveLeft, .mouseMoveRight:
+             return .mouse
+         case .customShortcut:
+@@ -1374,7 +1388,10 @@ enum ButtonAction: String, CaseIterable, Codable, Identifiable {
      }
  
      var isAppInternal: Bool {
@@ -1568,10 +1936,10 @@ index 548d9b7..e1790ff 100644
  
      func isEnabled(experimentalContinuousRecordingEnabled: Bool) -> Bool {
 diff --git a/Sources/RemoteMic/RemoteMappingCanvas.swift b/Sources/RemoteMic/RemoteMappingCanvas.swift
-index 55dd44a..7b36ca3 100644
+index 55dd44a..7b8a246 100644
 --- a/Sources/RemoteMic/RemoteMappingCanvas.swift
 +++ b/Sources/RemoteMic/RemoteMappingCanvas.swift
-@@ -138,7 +138,44 @@ struct RemoteMappingCanvas: View {
+@@ -138,7 +138,48 @@ struct RemoteMappingCanvas: View {
      /// 方案作用域只覆盖 10 个普通按键；不在范围内的按键置灰且不可点。
      var reservedButtons: Set<RemoteButton> = []
  
@@ -1600,10 +1968,14 @@ index 55dd44a..7b36ca3 100644
 +                        mappingCard(button)
 +                    }
 +                }
-+                Label(localization.text("chromecast.local.hold_instruction"), systemImage: "mic.fill")
-+                    .font(.callout)
-+                    .foregroundStyle(.secondary)
-+                    .fixedSize(horizontal: false, vertical: true)
++                Button(action: onVoiceSettings) {
++                    Label(localization.text("chromecast.local.hold_instruction"), systemImage: "mic.fill")
++                        .font(.system(size: 13))
++                        .fixedSize(horizontal: false, vertical: true)
++                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
++                        .contentShape(Rectangle())
++                }
++                .accessibilityLabel(localization.text("button_mapping.action_filter.voice_key"))
 +            }
 +            .frame(maxWidth: 590)
 +        }
@@ -1617,39 +1989,47 @@ index 55dd44a..7b36ca3 100644
              let metrics = Metrics(width: geometry.size.width)
              ZStack {
 diff --git a/Sources/RemoteMic/SettingsView.swift b/Sources/RemoteMic/SettingsView.swift
-index f80dc25..200b877 100644
+index d2a348b..ed7279c 100644
 --- a/Sources/RemoteMic/SettingsView.swift
 +++ b/Sources/RemoteMic/SettingsView.swift
-@@ -1233,6 +1233,8 @@ struct SettingsView: View {
-             } else if settings.selectedRemoteProfile?.model.isChromecastRemote == true {
-                 #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
-                 chromecastMappingPage
-+                #elseif SAYALL_PUBLIC_CHROMECAST_VOICE
-+                mappingPage
-                 #else
-                 mappingPage
-                 #endif
-@@ -1824,6 +1826,9 @@ struct SettingsView: View {
+@@ -1624,7 +1624,7 @@ struct SettingsView: View {
+         // 选项只列设备**自报**支持的模式：自报不支持「按一次说话」时，这个选项根本不出现。
+         let capabilities = model.selectedRemoteVoiceCapabilities
+         let offeredModes = ChromecastVoiceMode.allCases.filter { mode in
+-            mode != .toggle || capabilities.supportsToggleVoiceRecording
++            mode != .toggle || (!ChromecastFeatureIntegration.usesPublicAdapter && capabilities.supportsToggleVoiceRecording)
+         }
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("chromecast.mode.title")
+@@ -2019,6 +2019,9 @@ struct SettingsView: View {
          } else if settings.selectedRemoteProfile?.model.isChromecastRemote == true {
              #if SAYALL_CHROMECAST_ENABLED && canImport(SayAllChromecast)
              ChromecastConnectionPhoto()
 +            #elseif SAYALL_PUBLIC_CHROMECAST_VOICE
-+            ChromecastVoiceRemoteDrawing(voiceActive: model.isStreaming)
++            ChromecastVoiceRemoteDrawing(voiceActive: model.isChromecastVoiceActive)
 +                .frame(width: 82, height: 166)
              #else
              UnrecognizedRemotePhoto()
                  .frame(width: 82, height: 166)
-@@ -3071,7 +3076,8 @@ struct SettingsView: View {
+@@ -3293,20 +3296,43 @@ struct SettingsView: View {
      private var mappingPageHeader: some View {
          VStack(alignment: .leading, spacing: 6) {
              PageHeader(title: localization.text("button_mapping.page.title"))
 -            Text(localization.text("button_mapping.page.subtitle"))
-+            Text(localization.text(usesPublicChromecastCanvas
-+                ? "chromecast.local.mapping_hint" : "button_mapping.page.subtitle"))
-                 .font(.system(size: 13))
-                 .foregroundStyle(.secondary)
-                 .fixedSize(horizontal: false, vertical: true)
-@@ -3079,12 +3085,21 @@ struct SettingsView: View {
+-                .font(.system(size: 13))
+-                .foregroundStyle(.secondary)
+-                .fixedSize(horizontal: false, vertical: true)
++            Group {
++                if usesPublicChromecastCanvas {
++                    Text(localization.text("chromecast.local.mapping_hint"))
++                } else {
++                    Text(localization.text("button_mapping.page.subtitle"))
++                }
++            }
++            .font(.system(size: 13))
++            .foregroundStyle(.secondary)
++            .fixedSize(horizontal: false, vertical: true)
+             mappingHeaderToggle
          }
      }
  
@@ -1659,59 +2039,83 @@ index f80dc25..200b877 100644
 +    }
 +
      private var mappingPage: some View {
++        #if SAYALL_PUBLIC_CHROMECAST_VOICE
++        if usesPublicChromecastCanvas {
++            let pressed = model.activeChromecastControlIDs.compactMap {
++                ChromecastRemoteControl(rawValue: $0)?.remoteButton
++            }
++            return mappingCanvasPage(activeButtons: Set(pressed), voiceActive: model.isChromecastVoiceActive)
++        }
++        #endif
++        return mappingCanvasPage(activeButtons: model.activeRemoteButtons, voiceActive: model.isStreaming)
++    }
++
++    private func mappingCanvasPage(activeButtons: Set<RemoteButton>, voiceActive: Bool) -> some View {
          hardwareMappingPage {
              RemoteMappingCanvas(
                  selectedButton: $selectedRemoteButton,
 -                activeButtons: model.activeRemoteButtons,
 -                voiceActive: model.isStreaming,
-+                activeButtons: usesPublicChromecastCanvas
-+                    ? Set(model.activeChromecastControlIDs.compactMap {
-+                        ChromecastRemoteControl(rawValue: $0)?.remoteButton
-+                    })
-+                    : model.activeRemoteButtons,
-+                voiceActive: usesPublicChromecastCanvas ? model.isChromecastVoiceActive : model.isStreaming,
++                activeButtons: activeButtons,
++                voiceActive: voiceActive,
                  remoteModel: settings.selectedRemoteProfile?.model,
                  actionSummary: { button, trigger in mappingActionSummary(for: button, trigger: trigger) },
                  holdSummary: { button in mappingHoldSummary(for: button) },
-diff --git a/TODO.md b/TODO.md
-index 4ba3aae..bf4aca7 100644
---- a/TODO.md
-+++ b/TODO.md
-@@ -302,6 +302,7 @@
-     - 新配置采用 staged → verified 事务：只有真实会话开始、PCM、正常停止、第三方配置确认与文字上屏全部通过后才持久化；返回、退出或异常中断恢复原配置。
-     - 控制来源已合并成单页并按 Package 门禁：公开构建显示小米 RC003 / RC001 两张独立卡片；完整包增加苹果遥控器第 6/7 代、Chromecast 及 Apple companion/Web 备用方式，实体设备优先展示。小米选择型号后，连接、普通按键、语音、完成门禁和右栏真机图都跟随该型号。
-     - Vokie 通过公开 Bundle ID / URL Scheme 后台启动，`sayall://launch` 回流只做激活与日志记录；回流状态不能替代真实语音门禁，也不读取第三方私有配置。
-+    - 本地 G9N9N 公开候选从已确认的 PnP 身份接入 ATVV，并通过独立 HID 接口接入方向、确定、返回、音量、主页、静音、YouTube 和 Netflix。须验证这些普通键的实际自定义动作，以及映射开启时豆包、微信的长按文字上屏。其他平台未验收。
-     - 自动化已覆盖默认矩阵、来源转换、Fn 点按、Chromecast 原生 toggle、事务回滚、Package 编译门禁与 Deep Link 解析；仍需完成公开/完整包生产截图、私有 Package 构建、真实第三方工具、iPhone/Watch/Web 模式上报、各硬件真实语音文字与 macOS 14/15/当前系统验收后才能勾选。
-     - 详细方案与证据保存在私有资料库 `projects/remote-mic-app/research/onboarding-voice-shortcuts-and-input-method-visibility/v1/ONBOARDING-OPTIMIZATION-PLAN.md`；公开仓只保留行为、兼容边界和验证状态。
-     - Secure Input 仅作为实体遥控器普通按键无响应时的候选诊断；需在真实密码输入/安全键盘场景验证“重新检测”恢复路径，并确认普通按键页不执行用户已有映射。
+@@ -3938,7 +3964,8 @@ struct SettingsView: View {
+                 // 「语音键模拟 Fn 点按」只对「不会按一次收音」的遥控器有意义：
+                 // 它把按住模拟成点按，用来驱动只认点按的工具。Chromecast 自己能按一次收音，
+                 // 驱动方式由语音模式直接决定，页面不出现该开关（见能力矩阵文档）。
+-                if VoiceFunctionKeyTapApplicability.isApplicable(capabilities: capabilities) {
++                if !(usesChromecastVoiceMode && ChromecastFeatureIntegration.usesPublicAdapter),
++                   VoiceFunctionKeyTapApplicability.isApplicable(capabilities: capabilities) {
+                     Divider()
+                     mappingVoiceFnTapControl
+                 }
 diff --git a/Testing/ChromecastHardwareInterface.md b/Testing/ChromecastHardwareInterface.md
-index 10dfcba..60b7770 100644
+index 64dc757..3eb82a4 100644
 --- a/Testing/ChromecastHardwareInterface.md
 +++ b/Testing/ChromecastHardwareInterface.md
-@@ -735,3 +735,16 @@ resolve、测试与 Release 构建；本机已持有私有包路径，不能替
+@@ -735,3 +735,34 @@ resolve、测试与 Release 构建；本机已持有私有包路径，不能替
  失败判定：三键置灰、动作被跳过、双执行、松开后仍执行、重启丢配置、影响上/下或语音生命周期。
  日志：按本手册的日志收集流程保留本轮加密日志；核对按下/释放、映射分发和最终用户动作。接收事件或 `dispatched` 不能代替用户界面结果。
  验证边界：策略回归覆盖新旧设置与画布保留表；真实 Chromecast 固件、媒体双执行和正常语音基线仍需实机验证。源码候选不得写成实机通过。
 +
-+## 本机公开候选验证
++## v2.0.23 本机公开候选验证
 +
-+本机候选用 `SAYALL_PUBLIC_CHROMECAST_VOICE=1` 启用，适用于 PnP VID/PID 为 `18D1:9450` 的 macOS G9N9N。语音使用 CoreBluetooth 和 ATVV，支持按住说话。设置页经独立的 HID Consumer Control 接口开放四个方向键、确定、返回、侧边音量加减、主页、静音、YouTube 和 Netflix 的映射。电池、点按持续收音及其余按键映射未接入。Windows 实机未验证。
++适用于基线 `9907ff85` 的 macOS G9N9N（PnP VID/PID `18D1:9450`）。仅显式设置 `SAYALL_PUBLIC_CHROMECAST_VOICE=1` 且没有私有 Chromecast 或私有构件时启用。默认公开版、私有包的入口和手势预期仍按各自基线验证。
 +
-+1. 使用仅配对一只 Chromecast 的 Mac。从欢迎页选择 Chromecast，检查权限与真实语音链路就绪。测试蓝牙关闭、重新打开和向导重启。
-+2. 选择一个受支持的虚拟麦克风，豆包选择同一麦克风。用长按说话和 Fn 快捷键完成向导实际语音测试。普通按键检查不适用。
-+3. 首次设置完成后，为微信输入法配置同一虚拟麦克风和 Fn 长按。通过 macOS 输入法菜单在豆包与微信之间切换，每次按住说一整句并检查文字由当前输入法生成。
-+4. 连续说两句，核对首字、尾字及松键停止。断连时检查修饰键释放，重新连接后再次测试。
-+5. 按 `HardwareVoiceAudioContract.md` 记录首个 PCM、输出排空及可见文字。默认公开构建不显示候选入口。协议回放及 SwiftPM 测试与实机结果分别记录。
-+6. 开启自定义按键，逐一检查十二颗键的 HID 按下/释放与最终动作。将侧边音量加减和静音临时改为另一动作，检查动作只执行一次且系统音量和静音状态不再随之变化，恢复原配置。主页默认显示桌面，YouTube 和 Netflix 默认没有绑定动作，为两颗应用键各设一个测试动作并验证。关闭映射后检查系统行为，返回设置并重新开启。
-+7. 映射保持开启，在空白文稿中分别用豆包和微信长按说话。核对实际文字、音频尾部排空，确认语音键不产生普通按键映射。
-+8. 给 Netflix 单击绑定「切换豆包与微信输入法」。从豆包和微信起步各验证一次，中途手动选中 ABC，松开语音键后按 Netflix。再次按键应选中另一款中文输入法，且不会选回 ABC。
++- 已对齐的候选行为包括 ATVV 16 kHz 按住说话、自然排空、独立 HID 普通键和映射开关。圆盘、返回、主页、静音、侧边音量、YouTube 和 Netflix 共 12 键。
++- 物理上没有苹果遥控器的触摸面。公开适配器不支持点按持续收音、电池读取、电源和输入源键映射。配对多只同型号时不合并 HID 事件，本轮只验一只。
++- 本机特例沿用旧公开补丁。引导页可选 Chromecast，连接只认语音链路，真实语音及文字验证通过后进入完成页，普通按键在设置页另验。上游隐藏入口、原生 toggle 的用例仍按未开启候选的构建执行。
++- macOS 自动化、真实设备和最终文字上屏分别记录。Windows 没有移植，自动化、实机及用户流程均未验证。实机通过前只作为本地候选。
++
++### 自动化与构建隔离
++
++在 macOS 宿主机执行。仅有 Command Line Tools 时使用下面的 XCTest 排除开关，完整 Xcode 环境还要去掉该开关验证原有测试。
++
++```sh
++SAYALL_PRIVATE_PLATFORM_MODE=public SAYALL_EXCLUDE_XCTEST_TESTS=1 SAYALL_PUBLIC_CHROMECAST_VOICE=1 swift test --disable-keychain --filter ChromecastPublicVoiceTests
++SAYALL_PRIVATE_PLATFORM_MODE=public SAYALL_EXCLUDE_XCTEST_TESTS=1 SAYALL_PUBLIC_CHROMECAST_VOICE=0 swift test --disable-keychain --filter 'OnboardingFlowTests|OnboardingVoicePairingPlanTests|ChromecastIntegrationTests|SettingsPageRegressionTests'
++```
++
++分别验证开关缺失、显式 0、1、使用后再关闭。普通公开版不得出现专用入口或动作。仅候选包应标记 `SayAllPublicChromecastVoice`，不得依赖私有资源。两种公开版均回归 RC003 直接 `STREAM_START → AUDIO → STREAM_STOP` 和已有配置保留。
++
++### 现场步骤与失败判定
++
++1. 仅配对一只 G9N9N，准备蓝牙、输入监控和辅助功能权限。重跑向导选择 Chromecast。分别拒绝权限、关闭再开启蓝牙、退出续接，确认阻断与恢复。用另一只小米遥控器说话不得满足 Chromecast 验证。
++2. 选择受支持的虚拟麦克风，在「其他语音工具」中按 Fn 长按配置豆包，并在豆包选择同一设备。向导内按住说话、松开，确认真实收音、非空 PCM、自然排空和文字写入。手输、粘贴或仅连接不得通过语音测试。微信输入法单独重复。应用前后台切换后完成页不应断开健康连接。
++3. 开启映射，逐一按下并释放 12 键。音量和静音临时绑定其他动作，确认只触发一次、无系统音量副作用。分别关闭、重新开启映射，核对原生行为恢复和再次抑制。语音键只用于语音。
++4. 将 Netflix 单击绑定到「系统与媒体」里的「切换豆包与微信输入法」。从两种输入法分别出发，直接按键和先手动切到 ABC 再按键，均应选中另一种中文输入法。未启用目标输入法时保持原选择。说话及尾音排空期间按键不得切换。
++5. 连接完成后检查 `chromecast_connected` 预热。在原 600 秒期限前开始说话并跨过期限，检查首尾字、无 `idle_timeout` 释放和 `audio_enqueue_failed`。排空后静置 600 秒，无其他占用时应释放并允许系统休眠。再按第一句即应成功。极速按放和正常短句各 10 次，连续两句覆盖配置未完成及排空期间再按，核对无残留 Fn、丢尾或串音。
++6. 分别验证屏幕睡醒、系统睡醒和锁屏后恢复。多个挂起原因须全部解除才恢复。健康连接应记录 `G9N9N WAKE result=preserved`，断连或订阅失效应立即重连。映射开启时复测静音、音量及 Netflix 无漏触发、双执行，关闭时保留系统行为。
++7. 初始化超时、订阅失败、传输错误应清理后重试同一设备，前三次等待 1.5 秒，之后 15 秒。退避中唤醒立即重连，关闭功能后不得重启。只有硬件身份或必需服务不符才可出现 `phase=rejected`。断连中止收音后重连，确认下一句正常。
++8. 按本手册日志章节和 [语音音频合同](HardwareVoiceAudioContract.md) 采集脱敏证据。关联会话编号、首 PCM 耗时、播放排空、可观察首字与尾字。正常结束时中断和 pending 样本均应为零。任一预期不符均判失败，协议回放和日志入队不能代替文字上屏。测试后恢复临时按键绑定。
 diff --git a/Tests/RemoteMicTests/ChromecastPublicVoiceTests.swift b/Tests/RemoteMicTests/ChromecastPublicVoiceTests.swift
 new file mode 100644
-index 0000000..929908b
+index 0000000..5e4b3a0
 --- /dev/null
 +++ b/Tests/RemoteMicTests/ChromecastPublicVoiceTests.swift
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,258 @@
 +#if SAYALL_PUBLIC_CHROMECAST_VOICE
 +import Foundation
 +import Testing
@@ -1720,14 +2124,25 @@ index 0000000..929908b
 +
 +struct ChromecastPublicVoiceTests {
 +    @Test func fixedInputSwitchIgnoresOtherInputSources() {
-+        let doubao = OnboardingVoiceTool.doubao.preferredInputSourceID
-+        let weixin = OnboardingVoiceTool.weixin.preferredInputSourceID
++        let doubao = ChineseVoiceInputMethod.doubao.inputSourceID
++        let weixin = ChineseVoiceInputMethod.weixin.inputSourceID
 +        let abc = "com.apple.keylayout.ABC"
-+        #expect(OnboardingVoiceTool.nextChineseVoiceInputMethod(activeSourceID: doubao, lastUsed: .weixin) == .weixin)
-+        #expect(OnboardingVoiceTool.nextChineseVoiceInputMethod(activeSourceID: weixin, lastUsed: .doubao) == .doubao)
-+        #expect(OnboardingVoiceTool.nextChineseVoiceInputMethod(activeSourceID: abc, lastUsed: .doubao) == .weixin)
-+        #expect(OnboardingVoiceTool.nextChineseVoiceInputMethod(activeSourceID: abc, lastUsed: .weixin) == .doubao)
-+        #expect(OnboardingVoiceTool.nextChineseVoiceInputMethod(activeSourceID: abc, lastUsed: nil) == .doubao)
++        #expect(ChineseVoiceInputMethod.next(activeSourceID: doubao, lastUsed: .weixin) == .weixin)
++        #expect(ChineseVoiceInputMethod.next(activeSourceID: weixin, lastUsed: .doubao) == .doubao)
++        #expect(ChineseVoiceInputMethod.next(activeSourceID: abc, lastUsed: .doubao) == .weixin)
++        #expect(ChineseVoiceInputMethod.next(activeSourceID: abc, lastUsed: .weixin) == .doubao)
++        #expect(ChineseVoiceInputMethod.next(activeSourceID: abc, lastUsed: nil) == .doubao)
++    }
++
++    @Test func chineseSourcesOverrideASavedTapOnlyToolWithoutChangingTheABCDrive() {
++        for input in [ChineseVoiceInputMethod.doubao, .weixin] {
++            let drive = ChromecastFunctionKeyDrive.publicHoldDrive(activeSourceID: input.inputSourceID, tool: .typeless)
++            #expect(drive.startEvents == [.press])
++            #expect(drive.stopEvents == [.release])
++        }
++        #expect(ChromecastFunctionKeyDrive.publicHoldDrive(
++            activeSourceID: "com.apple.keylayout.ABC", tool: .typeless
++        ) == .taps)
 +    }
 +
 +    @Test func mapsTheSupportedG9N9NConsumerControls() {
@@ -1762,6 +2177,8 @@ index 0000000..929908b
 +        var writes: [Data] = []
 +        var events: [String] = []
 +        var sampleGenerations: [Int] = []
++        var logs: [String] = []
++        session.onLog = { logs.append($0) }
 +        session.onWrite = { writes.append($0) }
 +        session.onStart = { events.append("start") }
 +        session.onSamples = { samples, generation in
@@ -1783,6 +2200,7 @@ index 0000000..929908b
 +        session.cancel(reason: "disconnect", now: 3.05)
 +
 +        #expect(writes.isEmpty)
++        #expect(logs.contains { $0.contains("trigger_down_to_first_pcm_ms=20") })
 +        #expect(sampleGenerations == [1, 1, 2])
 +        #expect(events == [
 +            "start", "audio:8", "audio:4", "hold_release",
@@ -1811,81 +2229,169 @@ index 0000000..929908b
 +    }
 +
 +    @Test func dailyUseFollowsTheSelectedChineseInputMethod() {
-+        #expect(OnboardingVoiceTool.chromecastTypingTool(
-+            activeSourceID: OnboardingVoiceTool.weixin.preferredInputSourceID, fallback: .doubao
++        #expect(ChineseVoiceInputMethod.selected(
++            activeSourceID: ChineseVoiceInputMethod.weixin.inputSourceID, fallback: .doubao
 +        ) == .weixin)
-+        #expect(OnboardingVoiceTool.chromecastTypingTool(
-+            activeSourceID: OnboardingVoiceTool.doubao.preferredInputSourceID, fallback: .weixin
++        #expect(ChineseVoiceInputMethod.selected(
++            activeSourceID: ChineseVoiceInputMethod.doubao.inputSourceID, fallback: .weixin
 +        ) == .doubao)
-+        #expect(OnboardingVoiceTool.chromecastTypingTool(
++        #expect(ChineseVoiceInputMethod.selected(
 +            activeSourceID: "com.apple.keylayout.ABC", fallback: .weixin
 +        ) == .weixin)
 +    }
 +
 +    @Test func voiceOnboardingKeepsTheConnectionAndTranscriptionRequirements() {
-+        let sources = OnboardingBuildCapabilities.availableControlSources(siriRemotePackageInstalled: false)
++        let sources = OnboardingBuildCapabilities.availableControlSources
 +        #expect(OnboardingControlSourceVisibilityPolicy.visibleSources(sources).contains(.chromecastRemote))
 +        #expect(OnboardingControlSource.chromecastRemote.supportedGestureModes == [.hold])
-+        for tool in [OnboardingVoiceTool.doubao, .weixin] {
-+            let plan = OnboardingVoicePairingPlan.resolve(
-+                tool: tool, controlSource: .chromecastRemote, preferredGesture: .toggle, forceFunctionKey: true
-+            )
-+            #expect(plan?.binding.gestureMode == .hold)
-+            #expect(plan?.binding.shortcut == .function)
-+            #expect(plan?.chromecastVoiceMode == .hold)
-+        }
++        let plan = OnboardingVoicePairingPlan.resolve(
++            tool: .other, controlSource: .chromecastRemote, preferredGesture: .toggle, forceFunctionKey: true
++        )
++        #expect(plan?.binding.gestureMode == .hold)
++        #expect(plan?.binding.shortcut == .function)
++        #expect(plan?.chromecastVoiceMode == .hold)
++        #expect(plan?.fnTapModeEnabled == false)
 +
 +        var capabilities = OnboardingCapabilities()
 +        #expect(!OnboardingFlowPolicy.canContinue(
-+            from: .remote, voiceTool: .doubao, controlSource: .chromecastRemote, capabilities: capabilities
++            from: .remote, voiceTool: .other, controlSource: .chromecastRemote, capabilities: capabilities
 +        ))
 +        capabilities.remoteConnected = true
 +        #expect(OnboardingFlowPolicy.canContinue(
-+            from: .remote, voiceTool: .doubao, controlSource: .chromecastRemote, capabilities: capabilities
++            from: .remote, voiceTool: .other, controlSource: .chromecastRemote, capabilities: capabilities
 +        ))
 +        #expect(!OnboardingFlowPolicy.canContinue(
-+            from: .remote, voiceTool: .doubao, controlSource: .xiaomiRemote, capabilities: capabilities
++            from: .remote, voiceTool: .other, controlSource: .xiaomiRemote, capabilities: capabilities
 +        ))
 +        #expect(!OnboardingFlowPolicy.canContinue(
-+            from: .voiceTest, voiceTool: .doubao, controlSource: .chromecastRemote, capabilities: capabilities
++            from: .voiceTest, voiceTool: .other, controlSource: .chromecastRemote, capabilities: capabilities
 +        ))
++    }
++
++    @Test @MainActor func legacyInputPreferenceRoundTripsIndependentlyOfVoiceTool() throws {
++        let suite = UUID().uuidString
++        let defaults = try #require(TestUserDefaults(suiteName: suite))
++        defer { TestUserDefaults.cleanupForTesting(suite) }
++        let key = "lastChineseVoiceInputMethod"
++        defaults.set("doubao", forKey: key)
++        let settings = AppSettings(defaults: defaults)
++        let originalTool = settings.onboardingVoiceTool
++        #expect(settings.lastChineseVoiceInputMethod == .doubao)
++        #expect(ChineseVoiceInputMethod.doubao.inputSourceID == "com.bytedance.inputmethod.doubaoime.pinyin")
++        #expect(ChineseVoiceInputMethod.weixin.inputSourceID == "com.tencent.inputmethod.wetype.pinyin")
++        settings.lastChineseVoiceInputMethod = .weixin
++        #expect(defaults.string(forKey: key) == "weixin")
++        #expect(settings.lastChineseVoiceInputMethod == .weixin)
++        #expect(settings.onboardingVoiceTool == originalTool)
++        #expect(ChineseVoiceInputMethod.selected(activeSourceID: "com.apple.keylayout.ABC") == nil)
++        #expect(ButtonAction.switchChineseVoiceInputMethod.category == .systemAndMedia)
++        #expect(ButtonAction.switchChineseVoiceInputMethod.isAppInternal)
++        #expect(!ButtonAction.switchChineseVoiceInputMethod.allowsRepeat)
++    }
++
++    @Test @MainActor func transientFailuresRetryTheSameCandidateWithBoundedBackoff() throws {
++        var attempts = 0
++        var scheduled: [(TimeInterval, DispatchWorkItem)] = []
++        let bridge = ChromecastVoiceBridge(
++            makeCentral: { _ in attempts += 1; return nil },
++            scheduleRetry: { scheduled.append(($0, $1)) }
++        )
++        bridge.start()
++        defer { bridge.stop() }
++        let candidate = UUID()
++        let failures: [ChromecastVoiceBridge.LinkFailure] = [
++            .initializationTimeout, .subscriptionFailed, .transportError, .initializationTimeout
++        ]
++        for (index, failure) in failures.enumerated() {
++            bridge.handleFailure(failure, identifier: candidate)
++            #expect(!bridge.rejected.contains(candidate))
++            #expect(scheduled.count == index + 1)
++            let (delay, work) = try #require(scheduled.last)
++            #expect(delay == (index < 3 ? 1.5 : 15.0))
++            work.perform()
++            #expect(attempts == index + 2)
++        }
++        bridge.handleFailure(.pnpMismatch, identifier: candidate)
++        #expect(bridge.rejected.contains(candidate))
++        #expect(scheduled.count == failures.count)
++        bridge.recoverAfterWake(reason: "system_did_wake")
++        #expect(bridge.rejected.contains(candidate))
++    }
++
++    @Test @MainActor func wakeCancelsBackoffAndDoesNotRestartADisabledBridge() throws {
++        var attempts = 0
++        var retry: DispatchWorkItem?
++        let bridge = ChromecastVoiceBridge(
++            makeCentral: { _ in attempts += 1; return nil },
++            scheduleRetry: { _, item in retry = item }
++        )
++        bridge.start()
++        defer { bridge.stop() }
++        bridge.handleFailure(.initializationTimeout, identifier: UUID())
++        let oldRetry = try #require(retry)
++        bridge.recoverAfterWake(reason: "screen_did_wake")
++        #expect(oldRetry.isCancelled)
++        #expect(attempts == 2)
++        bridge.handleFailure(.subscriptionFailed, identifier: UUID())
++        let newRetry = try #require(retry)
++        bridge.stop()
++        #expect(newRetry.isCancelled)
++        bridge.recoverAfterWake(reason: "session_did_become_active")
++        #expect(attempts == 2)
++    }
++
++    @Test func wakePreservesOnlyLiveSubscribedConnections() {
++        let ready = ChromecastLinkStatus.connected(displayName: "")
++        func healthy(_ status: ChromecastLinkStatus, power: Bool = true, link: Bool = true,
++                     audio: Bool = true, control: Bool = true) -> Bool {
++            ChromecastVoiceBridge.isHealthy(status: status, poweredOn: power, connected: link,
++                                            audioSubscribed: audio, controlSubscribed: control)
++        }
++        #expect(healthy(ready))
++        #expect(!healthy(.connecting))
++        #expect(!healthy(ready, power: false))
++        #expect(!healthy(ready, link: false))
++        #expect(!healthy(ready, audio: false))
++        #expect(!healthy(ready, control: false))
++    }
++
++    @Test func idleReleaseProtectsPendingVoiceAndTailButAllowsConnectedMacToSleep() {
++        typealias Activity = VirtualAudioConnectionLifecyclePolicy.ChromecastActivity
++        func keep(_ activity: Activity, idle: Bool, suspended: Bool = false) -> Bool {
++            VirtualAudioConnectionLifecyclePolicy.shouldBeActive(
++                readyBluetoothBridgeCount: activity.readyBridgeCount,
++                bluetoothVoiceActive: activity.hasVoice, mobileVoiceActive: false, testToneActive: false,
++                systemSuspended: suspended, idleBridgeReleaseDue: idle
++            )
++        }
++        let ready = Activity(connected: true, active: false, stopping: false, pendingStart: false)
++        #expect(keep(ready, idle: false))
++        #expect(!keep(ready, idle: true))
++        #expect(!keep(ready, idle: false, suspended: true))
++        #expect(keep(Activity(connected: true, active: true, stopping: false, pendingStart: false), idle: true))
++        #expect(keep(Activity(connected: false, active: false, stopping: true, pendingStart: false), idle: true))
++        #expect(keep(Activity(connected: true, active: false, stopping: false, pendingStart: true), idle: true))
 +    }
 +}
 +#endif
-diff --git a/feature/first-run-onboarding/PRODUCT_SPEC.md b/feature/first-run-onboarding/PRODUCT_SPEC.md
-index b13c99f..b9a187f 100644
---- a/feature/first-run-onboarding/PRODUCT_SPEC.md
-+++ b/feature/first-run-onboarding/PRODUCT_SPEC.md
-@@ -139,7 +139,7 @@ Onboarding 不负责：
- - 流程必须保存进入前的 Siri Remote 启用状态，并在退出续接时保留。完成前，仅在本次临时启用且会员权益不足时停用；原本已启用、会员或有效离线租约均保持原状态。页面必须说明试用与日常使用的区别。
- - 支持多种语音手势的来源必须让用户明确选择按住或按一次；来源上报实际模式时以本次会话事实为准。
- - 已经由生产状态确认主设备可用时可以预选对应实体设备，但仍保留本页供用户确认，不能为判断而提前触发权限或扫描。
--- Onboarding 控制来源页必须隐藏 Chromecast 选项。Chromecast 的运行时实现、持久化值和兼容代码必须保留，隐藏只适用于本次 Onboarding 选择界面。
-+- 正式发行的 Onboarding 控制来源页继续隐藏 Chromecast 选项。本机公开候选仅在显式启用 `SAYALL_PUBLIC_CHROMECAST_VOICE=1` 时显示 Chromecast G9N9N，按住语音键采音，完成真实语音和文字验证后进入完成页；受支持的普通键映射在完成引导后的设置页提供。Chromecast 的运行时实现、持久化值和兼容代码必须保留，隐藏只适用于本次 Onboarding 选择界面。
- 
- #### 选择语音工具
- 
-diff --git a/feature/first-run-onboarding/platform-macos.md b/feature/first-run-onboarding/platform-macos.md
-index 2a33e2f..3d3eb27 100644
---- a/feature/first-run-onboarding/platform-macos.md
-+++ b/feature/first-run-onboarding/platform-macos.md
-@@ -73,6 +73,7 @@
- - 实体卡片在 4 行场景使用紧凑高度，目标 `84pt`，最多 `88pt`；型号名称保持单行，4 行、“更多控制方式”和“继续”必须在 `1020 × 772` 首屏可见，左栏不依赖内部滚动。
- - “推荐”标识放在“实体遥控器”分组标题旁，不在单个型号卡片上重复或暗示只推荐其中一个型号。
- - 小米与两代苹果遥控器显著展示；Chromecast、iPhone / Apple Watch 和 Web 收入默认折叠的“更多控制方式”。实体卡片和右栏使用所选设备真实图片。
-+- 本机公开候选显式启用 `SAYALL_PUBLIC_CHROMECAST_VOICE=1` 时，实体设备区显示 Chromecast G9N9N。连接步骤要求 ATVV 链路就绪，语音测试要求按住、收到样本、释放和真实第三方文字上屏。语音验证后直接进入完成页，受支持的普通键映射在设置页提供。
- - 选择小米型号后，连接、普通按键、语音和完成门禁都只认该型号档案。另一只已连接的小米遥控器不能代替通过，也不得因为它的按键或语音把当前选择切走。
- - 选择 RC001 时，如果本机已有 RC001 档案，必须直接对该档案发起定向重连；没有档案时启动 discovery，等待用户唤醒正确遥控器。不得只因为 RC003 已连接就显示“已连接”。
- - 新发现的档案在 DIS 更新型号前可以暂存第一份普通按键证据，但型号确认前不能通过连接门禁；确认型号与所选型号一致后才计入，确认是另一型号时丢弃。
 diff --git a/scripts/build-app.sh b/scripts/build-app.sh
-index 75e7802..e1d1c78 100755
+index e2d5e8a..3e78fbe 100755
 --- a/scripts/build-app.sh
 +++ b/scripts/build-app.sh
-@@ -778,6 +778,9 @@ fi
+@@ -573,6 +573,8 @@ if [[ "$SAYALL_SIRI_REMOTE_INCLUDED" == "true" && "$SAYALL_PRIVATE_ARTIFACT_INCL
+ fi
+ if [[ "$SAYALL_CHROMECAST_INCLUDED" == "true" ]]; then
+   SCRATCH_FLAVOR="${SCRATCH_FLAVOR}-chromecast"
++elif [[ "${SAYALL_PUBLIC_CHROMECAST_VOICE:-0}" == 1 && "$SAYALL_PRIVATE_PLATFORM_MODE" == public ]]; then
++  SCRATCH_FLAVOR="${SCRATCH_FLAVOR}-public-chromecast"
+ fi
+ if [[ "$SAYALL_TEST_BUTTON_PROFILES_FREE" == "1" ]]; then
+   SCRATCH_FLAVOR="${SCRATCH_FLAVOR}-free-button-profiles-test"
+@@ -778,6 +780,9 @@ fi
  plutil -remove SayAllChromecastIncluded "$APP_DIR/Contents/Info.plist" 2>/dev/null || true
  plutil -insert SayAllChromecastIncluded -bool "$SAYALL_CHROMECAST_INCLUDED" \
    "$APP_DIR/Contents/Info.plist"
-+if [[ "${SAYALL_PUBLIC_CHROMECAST_VOICE:-0}" == 1 && "$SAYALL_BUILD_CHANNEL" == public ]]; then
++if [[ "${SAYALL_PUBLIC_CHROMECAST_VOICE:-0}" == 1 && "$SAYALL_PRIVATE_PLATFORM_MODE" == public ]]; then
 +  plutil -insert SayAllPublicChromecastVoice -bool true "$APP_DIR/Contents/Info.plist"
 +fi
  if [[ "$RELEASE_VARIANT" == "intel" ]]; then
