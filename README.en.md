@@ -1,37 +1,48 @@
-# 🎙️ Dictate on your Mac with a Chromecast remote
+# SayAll · Chromecast Remote Edition
 
-[简体中文](README.md)
+[简体中文](README.md) · [Download 2.0.23 (581)](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip) · [Release notes](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/tag/v2.0.23-chromecast.581)
 
-Hold the remote’s microphone button to speak, then release it to get text from Doubao Input Method or WeType (WeChat Input Method). You can also map 12 buttons, including the direction and volume buttons, to Mac shortcuts.
+Turn a spare Chromecast voice remote into a wireless mic for your Mac. Hold the mic button to dictate into Doubao or WeType, and map the other 12 buttons (D-pad, volume, Netflix, etc.) to your everyday Mac shortcuts.
 
-[**⬇️ Download the Mac app (2.0.23 / 581 preview)**](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip) · [Release notes](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/tag/v2.0.23-chromecast.581)
+| Item | Details |
+| --- | --- |
+| Mac | Apple silicon Mac running macOS 14 or later |
+| Remote | Chromecast with Google TV Voice Remote, model **G9N9N** (printed inside the battery cover, VID/PID `18D1:9450`) |
+| Upstream base | [HD838A / remote-mic-app](https://github.com/HD838A/remote-mic-app) `v2.0.23` (`9907ff85`) |
+| Signing | Ad-hoc signed, not notarized by Apple |
 
-## ✨ What’s new in 2.0.23 (581)
+> [!NOTE]
+> The Google TV Streamer remote and other models haven't been tested yet.
 
-- **Rebased onto upstream SayAll `v2.0.23` (`9907ff85`)**: Brings in upstream 2.0.10–2.0.23 stability fixes (bounded audio graph setup, removal of the blocking voice-tool panel observer, profile & HID source routing hardening) and new features (Common Phrases, Button Profiles, Remote Mouse Mode with cursor halo, and more).
-- **Fixed mid-speech virtual audio teardown**: Active/pending/draining Chromecast voice sessions and connected Chromecast state are now protected from the 600s `idle_timeout` audio engine shutdown, while still releasing audio after 10 minutes of idle so Mac sleep works normally.
-- **Fixed post-wake voice reconnection & timeout blacklisting**: Transient BLE errors (`initialization_timeout`, `subscription_failed`, `transport_error`) now run bounded prompt retries (1.5s × 3, then normal polling) instead of permanently blacklisting the remote UUID. System and display wake proactively recover the G9N9N voice link, virtual audio engine, and HID native key suppression.
-- **Preserved “Switch Between Doubao and WeType”**: Toggle cleanly between Doubao Input Method and WeType with a single button, even after temporarily switching to ABC.
+## What changed in 2.0.23 (581)
 
-## 💻 Compatibility and installation
+- Rebased onto upstream SayAll `v2.0.23`, bringing in Common Phrases, Button Profiles, Remote Mouse Mode, and recent stability fixes.
+- Fixed audio cutting out mid-sentence when the 10-minute virtual audio idle timer kicked in during an active Chromecast session. Audio still releases normally after 10 minutes of idle so Mac sleep works as expected.
+- Fixed the remote ignoring the first press (or getting stuck disconnected) after sleep or screen wake. Temporary BLE timeouts now retry instead of permanently blocking the remote, and waking your Mac proactively brings back the voice link, virtual mic, and button mappings.
+- Kept the "Switch Between Doubao and WeType" action for the Netflix button. Switching to ABC in between won't break the toggle.
 
-You’ll need an **Apple silicon Mac (macOS 14 or later)** and a **Chromecast with Google TV Voice Remote (G9N9N, VID/PID `18D1:9450`)**. Check the model inside the battery compartment. The Google TV Streamer remote and other models remain untested.
+## Quick setup
 
-Unzip the download, move **Chromecast Remote for Mac.app** to Applications, and open it. Build 581 is ad hoc signed and has no Apple notarization. If macOS can’t verify the developer, confirm where you downloaded the app and see [Apple’s instructions](https://support.apple.com/en-us/102445).
+1. **Install the app**
+   Download [Chromecast-Remote-macOS-2.0.23-581-arm64.zip](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip), unzip it, and drag **Chromecast Remote for Mac.app** into Applications. Because it's ad-hoc signed, macOS may block the first launch; allow it in **System Settings → Privacy & Security** ([Apple's guide](https://support.apple.com/en-us/102445)).
 
-## ⚙️ First-time setup
+2. **Pair the remote and grant permissions**
+   Pair the remote in **System Settings → Bluetooth** (if it doesn't show up, hold Back + Home until the light flashes). Select it inside the app's Connection view, grant Bluetooth, Input Monitoring, and Accessibility permissions, then quit and reopen the app.
 
-1. **Pair the remote.** Use **System Settings → Bluetooth**. If the remote doesn’t appear, hold Back and Home together until the light flashes. Select the remote in the app’s connection settings, grant Bluetooth, Input Monitoring, and Accessibility permissions when prompted, then quit and reopen the app.
-2. **Set up a virtual microphone.** Use **MiRemoteV 2ch** or **SayAll** if already installed, or follow the [SayAll setup guide](https://github.com/HD838A/remote-mic-app/blob/9907ff8551ecac2980f93f0799e99dc37de89638/README.en.md). Select the same device for the app’s audio output and your input method’s microphone.
-3. **Try dictation.** Set hold-to-talk to **Fn** and turn off global voice shortcuts in Doubao and WeType. If you use Doubao’s hands-free mode, give it a different shortcut. Switch to the input method you want, click in a note, hold the remote’s microphone button while you speak, then release it.
+3. **Pick a virtual microphone**
+   If you already have **MiRemoteV 2ch** or **SayAll**, select it right away; otherwise install the driver following the [upstream guide](https://github.com/HD838A/remote-mic-app/blob/9907ff8551ecac2980f93f0799e99dc37de89638/README.en.md). Just make sure the app's audio output and your input method's microphone point to the same device.
 
-To switch input methods with Netflix, open **Buttons → Netflix → Single Click → System & Media** and select **Switch Between Doubao and WeType**.
+4. **Test dictation**
+   Set hold-to-talk to **Fn** in Doubao or WeType and turn off their global voice shortcuts (if you use Doubao hands-free mode, pick a different key). Click into Notes, hold the mic button to speak, and release.
 
-[Google pairing guide](https://support.google.com/chromecast/answer/10109990) · [Report an issue](https://github.com/LeonLVup/Sayall-chromecast-remote-version/issues)
+Want the Netflix button to bounce between Doubao and WeType? Go to **Buttons → Netflix → Single Click → System & Media** and choose **Switch Between Doubao and WeType**.
 
-## 🛠️ Build from the patch
+Helpful links: [Google pairing guide](https://support.google.com/chromecast/answer/10109990) · [Issues](https://github.com/LeonLVup/Sayall-chromecast-remote-version/issues)
 
-Requires an Apple silicon Mac on macOS 14+ and Swift 6.2+ (Xcode or Command Line Tools):
+<details>
+<summary>Build from the patch yourself</summary>
+
+Requires an Apple silicon Mac (macOS 14+) and Swift 6.2+ (Xcode or Command Line Tools):
 
 ```bash
 git clone https://github.com/LeonLVup/Sayall-chromecast-remote-version.git
@@ -44,8 +55,12 @@ SAYALL_PRIVATE_PLATFORM_MODE=public SAYALL_PUBLIC_CHROMECAST_VOICE=1 \
   xcrun swift build --disable-keychain --product RemoteMic
 ```
 
-## 📦 Source and license
+The [581 source archive](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-source.tar.gz) also includes full packaging steps in `CHROMECAST-BUILD.md`.
 
-This is a third-party adaptation of [SayAll by HD838A](https://github.com/HD838A/remote-mic-app) (`v2.0.23` / `9907ff85`). The voice implementation builds on [upstream PR #876](https://github.com/HD838A/remote-mic-app/pull/876). The [581 source archive](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-source.tar.gz) includes full packaging steps in `CHROMECAST-BUILD.md`.
+</details>
 
-[GPL-3.0-only](LICENSE.md) · [Copyright](COPYRIGHT.en.md) · [Upstream icon license](LOGO-LICENSE.en.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Developer docs](DOCUMENTATION.md)
+## Credits and license
+
+Built on [SayAll by HD838A](https://github.com/HD838A/remote-mic-app) (`v2.0.23` / `9907ff85`), with public Chromecast voice support adapted from [upstream PR #876](https://github.com/HD838A/remote-mic-app/pull/876).
+
+[GPL-3.0-only](LICENSE.md) · [Copyright](COPYRIGHT.en.md) · [Upstream icon license](LOGO-LICENSE.en.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

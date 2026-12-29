@@ -1,37 +1,48 @@
-# 🎙️ 用 Chromecast 遥控器在 Mac 上语音打字
+# SayAll · Chromecast 遥控器适配版
 
-[English](README.en.md)
+[English](README.en.md) · [下载 2.0.23（581）](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip) · [版本说明](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/tag/v2.0.23-chromecast.581)
 
-按住遥控器的话筒键说话，松开后由豆包输入法或微信输入法转成文字。也可以把方向键、音量键等 12 个按键设为 Mac 快捷操作。
+拿手边的 Chromecast 语音遥控器给 Mac 做无线麦：按住话筒键说话，松开后交给豆包或微信输入法出字；方向键、音量键、Netflix 键等 12 个按键也能按自己的习惯改成 Mac 快捷键。
 
-[**⬇️ 下载 Mac 应用（2.0.23 / 581 预览版）**](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip) · [版本说明](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/tag/v2.0.23-chromecast.581)
+| 项目 | 说明 |
+| --- | --- |
+| 适用电脑 | Apple Silicon Mac（macOS 14 及以上） |
+| 支持遥控器 | Chromecast with Google TV 语音遥控器，型号 **G9N9N**（电池仓内可看，VID/PID `18D1:9450`） |
+| 上游版本 | [HD838A / remote-mic-app](https://github.com/HD838A/remote-mic-app) `v2.0.23`（`9907ff85`） |
+| 签名状态 | 本机临时签名（ad-hoc），未经过 Apple 公证 |
 
-## ✨ 2.0.23（581）更新内容
+> [!NOTE]
+> Google TV Streamer 遥控器和其他型号还没实测过。
 
-- **同步上游 SayAll `v2.0.23`（`9907ff85`）**：继承上游 2.0.10–2.0.23 的全部稳定性改进（音频建图有界超时、移除阻塞语音启动的输入法面板观察器、配置保护与 HID 按设备档案路由）及新功能（常用语、多套键位方案、遥控器鼠标模式与光标定位圈等）。
-- **修复说话中途被音频空闲定时器中断**：将 Chromecast 在线与语音活跃/排空状态纳入虚拟音频生命周期保护，避免说话中途被 600s 空闲超时停掉音频引擎，同时空闲 10 分钟后仍正常释放，不影响 Mac 休眠。
-- **修复唤醒后偶发初始化超时永久失联**：`initialization_timeout`、`subscription_failed`、`transport_error` 等瞬时蓝牙异常改为有界快速重试（1.5s × 3 次后转常规轮询）；系统或屏幕唤醒后自动预恢复 G9N9N 语音链路、虚拟音频与 HID 按键映射。
-- **保留「切换豆包与微信输入法」动作**：单键在豆包输入法与微信输入法之间固定切换，中间切换到 ABC 也不影响切换目标。
+## 2.0.23（581）改了什么
 
-## 💻 兼容性与安装
+- 同步到了上游 SayAll `v2.0.23`，带上新版的常用语、多套键位方案、遥控器鼠标模式，以及这期间上游修掉的一批稳定性问题。
+- 修掉了说话说到一半突然没声的问题。以前虚拟声卡空闲 10 分钟就会自动停掉，偶尔会撞上正在按语音键说话；现在说话和连接期间不会被误关，闲置 10 分钟后照常释放，不影响 Mac 休眠。
+- 修掉了电脑锁屏或休眠唤醒后，第一次按语音键没反应甚至彻底断连的问题。以前蓝牙初始化超时一次就会把遥控器直接拉黑，只能重启 App；现在会自动重试，唤醒后也会主动把语音链路、虚拟声卡和按键映射重新拉起来。
+- 保留了「切换豆包与微信输入法」动作，可以绑在 Netflix 键上。中间切去 ABC 打英文，再按一下依然会切回这两个输入法里的另一个。
 
-需要 **Apple 芯片 Mac（macOS 14 或更新版本）** 和 **Chromecast with Google TV 语音遥控器（G9N9N，VID/PID `18D1:9450`）**。型号可在电池仓查看。Google TV Streamer 遥控器及其他型号尚未验证。
+## 上手步骤
 
-解压 ZIP，把 **Chromecast Remote for Mac.app** 拖到「应用程序」后打开。本版本使用临时签名（ad-hoc），未经 Apple 公证。若系统提示无法验证开发者，请确认下载来源后参阅 [Apple 的打开说明](https://support.apple.com/zh-cn/102445)。
+1. **安装应用**
+   下载 [Chromecast-Remote-macOS-2.0.23-581-arm64.zip](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-arm64.zip)，解压后把 **Chromecast Remote for Mac.app** 拖到「应用程序」。因为没有 Apple 公证，第一次打开被系统拦住时，按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 在「系统设置 → 隐私与安全性」里确认放行就行。
 
-## ⚙️ 首次设置
+2. **配对遥控器并给权限**
+   在 Mac 的「系统设置 → 蓝牙」里连接遥控器（搜不到的话，同时按住遥控器的「返回」和「主页」直到灯闪）。打开 App，在「连接」页选中它，按提示给好蓝牙、输入监控和辅助功能三项权限，然后彻底退出重开一次。
 
-1. **连接遥控器。** 在 Mac 的「系统设置 → 蓝牙」配对。搜不到时，同时按住遥控器的「返回」和「主页」直到灯闪。打开 App，在「连接」中选中遥控器，按提示授权蓝牙、输入监控和辅助功能，再重启 App。
-2. **设置虚拟麦克风。** 有 **MiRemoteV 2ch** 或 **SayAll** 虚拟麦克风就直接用，否则按[说明安装 SayAll 虚拟麦克风](https://github.com/HD838A/remote-mic-app/blob/9907ff8551ecac2980f93f0799e99dc37de89638/Resources/首次安装说明.md)。在 App 的「音频输出」和输入法的「麦克风」里选择同一个设备。
-3. **测试语音打字。** 将输入法的「按住说话」设为 **Fn**，关闭豆包和微信输入法的全局语音快捷键。若使用豆包免按模式，为它指定其他键。切到目标输入法，在备忘录里按住遥控器的话筒键说一句，再松开。
+3. **配好虚拟麦克风**
+   电脑里如果已经有 **MiRemoteV 2ch** 或 **SayAll** 虚拟麦克风可以直接选；没有的话先按[原项目安装说明](https://github.com/HD838A/remote-mic-app/blob/9907ff8551ecac2980f93f0799e99dc37de89638/Resources/首次安装说明.md)装好驱动。只要保证 App 里的「音频输出」和输入法里的「麦克风」选的是同一个设备就行。
 
-想用 Netflix 键切换输入法？在「按键 → Netflix 键 → 单击 → 系统与媒体」选择「切换豆包与微信输入法」。
+4. **试着说一句**
+   把豆包或微信输入法的「按住说话」设成 **Fn**，顺手把它们的全局语音快捷键关掉（豆包免按模式可以改到别的键，别和 Fn 冲突）。点进备忘录，按住遥控器话筒键说一句再松开，文字就会上屏。
 
-[Google 配对说明](https://support.google.com/chromecast/answer/10109990) · [反馈问题](https://github.com/LeonLVup/Sayall-chromecast-remote-version/issues)
+如果习惯在豆包和微信输入法之间来回切，可以在「按键 → Netflix 键 → 单击 → 系统与媒体」里选「切换豆包与微信输入法」。
 
-## 🛠️ 从补丁自行编译
+相关链接：[Google 遥控器配对说明](https://support.google.com/chromecast/answer/10109990) · [反馈问题](https://github.com/LeonLVup/Sayall-chromecast-remote-version/issues)
 
-需要 Apple 芯片 Mac、macOS 14 或以上以及 Swift 6.2 或以上的 Xcode / Command Line Tools：
+<details>
+<summary>自己从补丁编译（开发者）</summary>
+
+需要 Apple Silicon Mac、macOS 14 及以上，以及 Swift 6.2 及以上的 Xcode / Command Line Tools：
 
 ```bash
 git clone https://github.com/LeonLVup/Sayall-chromecast-remote-version.git
@@ -44,8 +55,12 @@ SAYALL_PRIVATE_PLATFORM_MODE=public SAYALL_PUBLIC_CHROMECAST_VOICE=1 \
   xcrun swift build --disable-keychain --product RemoteMic
 ```
 
-## 📦 源码与许可
+Release 里的 [581 源码包](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-source.tar.gz) 里附带了完整的 `CHROMECAST-BUILD.md` 打包命令。
 
-本项目是 [HD838A 的无线麦 SayAll](https://github.com/HD838A/remote-mic-app)（`v2.0.23` / `9907ff85`）的第三方适配版，公开 Chromecast 语音实现参考了[上游 PR #876](https://github.com/HD838A/remote-mic-app/pull/876)。[581 源码包](https://github.com/LeonLVup/Sayall-chromecast-remote-version/releases/download/v2.0.23-chromecast.581/Chromecast-Remote-macOS-2.0.23-581-source.tar.gz)内的 `CHROMECAST-BUILD.md` 提供完整打包步骤。
+</details>
 
-[GPL-3.0-only](LICENSE.md) · [版权](COPYRIGHT.md) · [原项目图标许可](LOGO-LICENSE.md) · [第三方声明](THIRD_PARTY_NOTICES.md) · [开发文档](DOCUMENTATION.md)
+## 致谢与许可
+
+本项目基于 [HD838A 的无线麦 SayAll](https://github.com/HD838A/remote-mic-app)（`v2.0.23` / `9907ff85`）制作，公开的 Chromecast 语音链路参考了[上游 PR #876](https://github.com/HD838A/remote-mic-app/pull/876)。
+
+[GPL-3.0-only](LICENSE.md) · [版权说明](COPYRIGHT.md) · [原项目图标许可](LOGO-LICENSE.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
